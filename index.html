@@ -367,8 +367,40 @@
       #map { min-height: 360px; }
     }
   </style>
+  <link rel="stylesheet" href="tabs-shell.css">
+  <link rel="stylesheet" href="calendrier-view.css">
+  <link rel="stylesheet" href="notifications-view.css">
 </head>
-<body>
+<body class="is-carte">
+  <div class="app-shell" id="app-shell">
+    <div class="app-shell-bar">
+      <nav class="site-tabs" aria-label="Navigation">
+        <a class="site-tab is-active" href="#carte" data-tab="carte" aria-current="page">Carte</a>
+        <a class="site-tab" href="#calendrier" data-tab="calendrier">Calendrier</a>
+        <a class="site-tab" href="#notifications" data-tab="notifications">Notifications<span class="tab-badge" id="notif-badge" hidden>0</span></a>
+      </nav>
+      <button type="button" class="search-toggle" id="search-toggle" aria-expanded="false" aria-controls="search-panel" aria-label="Rechercher">
+        <span aria-hidden="true">⌕</span>
+      </button>
+    </div>
+    <form class="search-panel" id="search-panel" hidden role="search">
+      <p class="search-langs">FR Rechercher · PT Procurar · DE Suchen · LB Sichen</p>
+      <label>Lieu
+        <input id="search-q" type="search" enterkeyhint="search" placeholder="Rue, lieu ou code" autocomplete="off">
+      </label>
+      <div class="search-dates">
+        <label>Du
+          <input id="search-from" type="date">
+        </label>
+        <label>Au
+          <input id="search-to" type="date">
+        </label>
+      </div>
+      <div class="search-actions">
+        <button type="button" id="search-clear">Effacer</button>
+      </div>
+    </form>
+  </div>
   <header>
     <div>
       <div class="title-row">
@@ -403,6 +435,9 @@
   </div>
   <div id="map" role="region" aria-label="Carte de la signalisation routière"></div>
   <p id="toast" class="toast" role="status" hidden>Lien copié</p>
+  <div id="calendrier-root" class="view-root" hidden></div>
+  <div id="notifications-root" class="view-root" hidden></div>
+  <div id="search-results" class="view-root" hidden></div>
   <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin=""></script>
   <script>
     (function () {
@@ -937,5 +972,9 @@
         .catch(function () { setStatus("Erreur lors du chargement de l'index.", true); });
     })();
   </script>
+  <script src="tabs-shell.js"></script>
+  <script src="calendrier-view.js"></script>
+  <script src="notifications-view.js"></script>
+  <script src="search-view.js"></script>
 </body>
 </html>
