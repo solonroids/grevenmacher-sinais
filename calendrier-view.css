@@ -576,3 +576,74 @@
 #calendrier-root { background: #f6f1ea; color: #1c1916; }
 #calendrier-root header { display: block; padding-top: 12px; }
 #calendrier-root header .lang-ordre { color: #f3d5de; }
+
+#calendrier-root .day.has-test-green,
+#calendrier-root .day.has-test-green.has-parking,
+#calendrier-root .day.has-test-green.has-route,
+#calendrier-root .day.has-test-green.has-expired-parking {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
+#calendrier-root .day.has-test-green .num { color: #15803d; }
+#calendrier-root .day.has-test-green.is-today .num {
+  background: #15803d;
+  color: #fff;
+}
+#calendrier-root .day.has-test-green::after {
+  content: "TEST";
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #15803d;
+  line-height: 1;
+}
+#calendrier-root .day.is-selected.has-test-green {
+  box-shadow: inset 0 0 0 2px #15803d;
+}
+#calendrier-root .marks .sign-wrap.is-test-green,
+#calendrier-root .marks .sign-wrap.is-test-green[data-parking="1"],
+#calendrier-root .marks .sign-wrap.is-test-green.is-expired {
+  background: #16a34a !important;
+  border-color: #15803d;
+  box-shadow: 0 0 0 2px #15803d;
+  -webkit-animation: none !important;
+  animation: none !important;
+}
+#calendrier-root .card.is-test-green {
+  border-color: #16a34a;
+  border-left: 4px solid #16a34a;
+  background: #f0fdf4;
+}
+#calendrier-root .card.is-test-green .cat,
+#calendrier-root .card.is-test-green .quand strong,
+#calendrier-root .card.is-test-green .lieu strong {
+  color: #15803d;
+}
+#calendrier-root .card.is-test-green.is-focus {
+  box-shadow: 0 0 0 3px #86efac;
+}
+#calendrier-root .card.is-done {
+  box-shadow: inset 0 0 0 1px #86efac;
+}
+#calendrier-root .card.is-done .sign-wrap.is-expired,
+#calendrier-root .card.is-done .retire-badge.is-on,
+#calendrier-root .sign-wrap.is-done.is-expired {
+  -webkit-animation: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+#calendrier-root .status.is-done {
+  background: #15803d;
+  color: #fff;
+}
+#calendrier-root .lieu,
+#calendrier-root .action-line {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#calendrier-root .action-line {
+  font-weight: 700;
+  color: #15803d;
+}
