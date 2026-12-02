@@ -484,8 +484,51 @@
       map.on("error", function (event) {
         if (styleRequestFailed(event)) applyRasterFallback();
       });
+
+      // OpenFreeMap Liberty glyphs: https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf
+      // Road shields and place labels use "Noto Sans Regular" (also Bold / Italic).
+      function usingLibertyStyle() {
+        if (rasterFallback) return false;
+        var style = map.getStyle();
+        if (!style || (style.sources && style.sources["osm-raster"] && !style.sources.openmaptiles)) return false;
+        return String(style.glyphs || "").indexOf("openfreemap.org/fonts/") !== -1;
+      }
+
+      function addHouseNumbers() {
+        if (!usingLibertyStyle()) return;
+        if (map.getSource("grevenmacher-housenumbers")) return;
+        map.addSource("grevenmacher-housenumbers", {
+          type: "geojson",
+          data: "data/grevenmacher-housenumbers.geojson"
+        });
+        map.addLayer({
+          id: "grevenmacher-housenumbers-labels",
+          type: "symbol",
+          source: "grevenmacher-housenumbers",
+          minzoom: 16.2,
+          layout: {
+            "text-field": ["get", "n"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 16.2, 9.5, 17.5, 11, 19, 13],
+            "text-allow-overlap": false,
+            "text-ignore-placement": false,
+            "text-padding": 2,
+            "symbol-placement": "point",
+            "text-rotation-alignment": "viewport",
+            "text-pitch-alignment": "viewport"
+          },
+          paint: {
+            "text-color": "#4b4640",
+            "text-halo-color": "rgba(255, 255, 255, 0.92)",
+            "text-halo-width": 1.4,
+            "text-opacity": ["interpolate", ["linear"], ["zoom"], 16.2, 0.0, 16.7, 0.95]
+          }
+        });
+      }
+
       map.on("style.load", function () {
         if (!rasterFallback) vectorReady = true;
+        addHouseNumbers();
       });
       map.on("load", function () {
         mapReady = true;
