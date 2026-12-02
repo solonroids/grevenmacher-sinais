@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Calendrier Grevenmacher">
   <title>Calendrier des règlements — Grevenmacher</title>
   <link rel="icon" href="icons/sign_c18_stationnement_interdit.png" type="image/png">
+  <link rel="stylesheet" href="nav-tabs.css">
   <style>
     :root {
       --wine: #8b1e3f;
@@ -36,15 +37,8 @@
       color: #fffaf6;
       padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 12px calc(14px + env(safe-area-inset-left));
     }
-    .title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
     .kicker {
-      margin: 0;
+      margin: 0 0 4px;
       font-size: 12px;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -61,22 +55,6 @@
       font-size: 0.92rem;
       color: #f3d5de;
     }
-    .nav-carte {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      min-height: 36px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: #fffaf6;
-      color: var(--wine);
-      font-size: 14px;
-      font-weight: 700;
-      text-decoration: none;
-      touch-action: manipulation;
-    }
-    .nav-carte:active { background: #f3d5de; }
     main {
       padding: 12px calc(14px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
     }
@@ -157,8 +135,8 @@
       justify-content: center;
       gap: 6px;
       flex: 0 0 auto;
-      min-height: 40px;
-      padding: 6px 12px;
+      min-height: 44px;
+      padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid var(--wine);
       background: var(--card);
@@ -167,25 +145,34 @@
       font-size: 14px;
       font-weight: 700;
     }
-    .chip img {
-      width: 18px;
-      height: 18px;
-      object-fit: contain;
-      background: #fff;
-      border-radius: 3px;
+    .chip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--wine);
+      flex: 0 0 auto;
     }
+    .chip-dot-route { background: var(--route); }
+    .chip.is-on .chip-dot { background: #fffaf6; }
     .chip.is-on { background: var(--wine); color: #fffaf6; }
     .chip:active { background: var(--wine-dark); color: #fff; }
     .month-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .month-nav {
       display: grid;
-      grid-template-columns: 44px 1fr 44px;
-      gap: 6px;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      gap: 4px;
       align-items: center;
     }
     .month-bar h2 {
       margin: 0;
       text-align: center;
       font-size: 1.15rem;
+      white-space: nowrap;
     }
     .fleche, .aujourd {
       appearance: none;
@@ -204,9 +191,12 @@
       line-height: 1;
     }
     .aujourd {
-      display: block;
-      margin: 8px auto 10px;
-      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-end;
+      margin: 0;
+      min-height: 44px;
       padding: 8px 14px;
       font-size: 15px;
     }
@@ -224,6 +214,7 @@
       padding-bottom: 2px;
     }
     .day {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -306,12 +297,28 @@
       animation: blinkExpiredRed 0.75s ease-in-out infinite;
     }
     .day .retire-badge.is-on {
-      display: block;
-      margin-top: 1px;
-      padding: 2px;
-      font-size: 7.5px;
-      line-height: 1.15;
-      letter-spacing: 0;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      box-shadow: none;
+      -webkit-animation: none;
+      animation: none;
+    }
+    .card:has(.retire-badge.is-on) .status.is-expire {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
     }
     .card .retire-badge.is-on {
       margin-top: 6px;
@@ -328,9 +335,9 @@
         box-shadow: 0 0 6px 2px rgba(220, 0, 0, 0.95), 0 0 0 2px rgba(160, 0, 0, 0.9);
       }
       50% {
-        opacity: 0.35;
-        -webkit-transform: scale(1.12);
-        transform: scale(1.12);
+        opacity: 1;
+        -webkit-transform: scale(1.06);
+        transform: scale(1.06);
         border-color: #ff2b2b;
         box-shadow: 0 0 18px 7px rgba(255, 0, 0, 1), 0 0 0 5px rgba(255, 40, 40, 0.72);
       }
@@ -343,8 +350,8 @@
         box-shadow: 0 0 6px 2px rgba(220, 0, 0, 0.95), 0 0 0 2px rgba(160, 0, 0, 0.9);
       }
       50% {
-        opacity: 0.35;
-        transform: scale(1.12);
+        opacity: 1;
+        transform: scale(1.06);
         border-color: #ff2b2b;
         box-shadow: 0 0 18px 7px rgba(255, 0, 0, 1), 0 0 0 5px rgba(255, 40, 40, 0.72);
       }
@@ -353,13 +360,26 @@
     .note { margin: 8px 0 0; }
     .liste-entete {
       display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      margin: 16px 2px 8px;
+    }
+    .liste-entete h2 { margin: 0; font-size: 1.05rem; line-height: 1.3; }
+    .liste-meta {
+      display: flex;
       align-items: baseline;
       justify-content: space-between;
       gap: 8px;
-      margin: 16px 2px 8px;
     }
-    .liste-entete h2 { margin: 0; font-size: 1.05rem; }
-    .compte { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .lang-ordre {
+      margin: 0;
+      color: var(--wine);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .compte { margin: 0; color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
     .card {
       padding: 12px;
       margin: 0 0 12px;
@@ -451,7 +471,8 @@
     .articles li { margin: 0 0 6px; font-size: 14px; }
     .liens {
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 12px;
     }
@@ -459,6 +480,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex: 1 1 140px;
       min-height: 44px;
       padding: 10px 12px;
       border-radius: 10px;
@@ -479,21 +501,112 @@
       color: var(--muted);
       background: var(--card);
     }
+    [hidden] { display: none !important; }
+    .marks {
+      min-height: 8px;
+    }
+    .marks .sign-wrap {
+      position: relative;
+      width: 8px;
+      height: 8px;
+      min-width: 8px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--route);
+      overflow: visible;
+    }
+    .marks .sign-wrap[data-parking="1"] { background: #2458a6; }
+    .marks .sign-wrap img {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .marks .sign-wrap.is-expired {
+      background: var(--red);
+      border-radius: 50%;
+      -webkit-animation: blinkDotRed 0.75s ease-in-out infinite;
+      animation: blinkDotRed 0.75s ease-in-out infinite;
+    }
+    @-webkit-keyframes blinkDotRed {
+      0%, 100% { background: #9d0000; box-shadow: 0 0 0 0 rgba(208, 0, 0, 0.35); }
+      50% { background: #ff2a2a; box-shadow: 0 0 0 3px rgba(255, 40, 40, 0.55); }
+    }
+    @keyframes blinkDotRed {
+      0%, 100% { background: #9d0000; box-shadow: 0 0 0 0 rgba(208, 0, 0, 0.35); }
+      50% { background: #ff2a2a; box-shadow: 0 0 0 3px rgba(255, 40, 40, 0.55); }
+    }
+    .day.has-parking { border-color: #2a5ea8; background: #f4f8fc; }
+    .day.has-route:not(.has-parking) { border-color: var(--route); background: #f3f8f5; }
+    .day.has-expired-parking {
+      border-color: var(--red);
+      background: #fff1f1;
+    }
+    .day.is-selected.has-expired-parking,
+    .day.is-selected.has-parking,
+    .day.is-selected.has-route {
+      box-shadow: inset 0 0 0 2px var(--wine);
+    }
+    .card { border-radius: 16px; }
+    .card:has(.retire-badge.is-on) {
+      border-color: var(--red);
+      box-shadow: 0 0 0 1px var(--red);
+    }
+    .card:has(.status.is-expire) .quand,
+    .card:has(.status.is-expire) .quand strong { color: var(--red); }
+    .lang-line {
+      margin: 2px 0 0;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .date-chip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 10px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 12px;
+      background: #f8e8ee;
+      color: var(--wine-dark);
+      font-weight: 700;
+    }
+    .date-chip button {
+      margin-left: auto;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--wine);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--wine);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .date-chip button:active { background: var(--wine); color: #fff; }
+    .essai { background: #fff6f6; border-color: #f0c8c8; }
+    .mode-bouton,
+    .mode-bouton[aria-checked="true"] {
+      border-color: transparent;
+      background: transparent;
+    }
     @media (min-width: 800px) {
       main { max-width: 920px; margin: 0 auto; }
       h1 { font-size: 1.5rem; }
-      .liens { flex-direction: row; }
-      .liens a { flex: 1; }
-      .marks .sign-wrap img { width: 26px; height: 30px; }
+      .month-bar h2 { font-size: 1.2rem; }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="title-row">
-      <p class="kicker" id="kicker">Grevenmacher</p>
-      <a class="nav-carte" href="index.html">Carte</a>
-    </div>
+    <nav class="site-tabs" aria-label="Navigation">
+      <a class="site-tab" href="./" data-tab="carte">Carte</a>
+      <a class="site-tab is-active" href="./calendrier.html" data-tab="calendrier" aria-current="page">Calendrier</a>
+    </nav>
+    <p class="kicker" id="kicker">Grevenmacher</p>
     <h1>Calendrier des règlements</h1>
     <p class="subtitle">Parkings interdits et routes barrées</p>
   </header>
@@ -510,37 +623,46 @@
     <div class="chips" id="filtres" role="radiogroup" aria-label="Filtrer les règlements">
       <button type="button" class="chip is-on" data-filtre="tous" role="radio" aria-checked="true">Tous</button>
       <button type="button" class="chip" data-filtre="stationnement" role="radio" aria-checked="false">
-        <img src="icons/sign_c18_stationnement_interdit.png" alt="" width="18" height="18">
+        <span class="chip-dot" aria-hidden="true"></span>
         Stationnement interdit
       </button>
       <button type="button" class="chip" data-filtre="routes" role="radio" aria-checked="false">
-        <img src="icons/sign_2_3_1_route_barree.png" alt="" width="18" height="18">
+        <span class="chip-dot chip-dot-route" aria-hidden="true"></span>
         Routes barrées
       </button>
     </div>
 
     <section class="cal-bloc" aria-label="Calendrier mensuel">
       <div class="month-bar">
-        <button type="button" class="fleche" id="mois-prec" aria-label="Mois précédent">&lt;</button>
-        <h2 id="mois-titre">Décembre 2026</h2>
-        <button type="button" class="fleche" id="mois-suiv" aria-label="Mois suivant">&gt;</button>
+        <div class="month-nav">
+          <button type="button" class="fleche" id="mois-prec" aria-label="Mois précédent">‹</button>
+          <h2 id="mois-titre">Décembre 2026</h2>
+          <button type="button" class="fleche" id="mois-suiv" aria-label="Mois suivant">›</button>
+        </div>
+        <button type="button" class="aujourd" id="aujourdhui">Aujourd'hui</button>
       </div>
-      <button type="button" class="aujourd" id="aujourdhui">Aujourd'hui</button>
       <div class="grille" id="grille"></div>
       <p class="note">Panneau rouge clignotant : stationnement interdit expiré, à retirer dès l'heure de fin.</p>
     </section>
 
     <div class="liste-entete">
-      <h2>Liste chronologique</h2>
-      <p class="compte" id="compte"></p>
+      <h2 id="liste-titre">Règlements</h2>
+      <div class="liste-meta">
+        <p class="lang-ordre">FR · PT · DE · LB</p>
+        <p class="compte" id="compte"></p>
+      </div>
     </div>
+    <p class="date-chip" id="date-chip" hidden>
+      <span id="date-chip-label"></span>
+      <button type="button" id="date-chip-clear">Toutes les dates</button>
+    </p>
     <div id="liste"></div>
     <p id="etat" role="status">Chargement des règlements…</p>
   </main>
   <script>
     (function () {
       var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-      var JOURS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+      var JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
       var LANGS = ["FR", "PT", "DE", "LB"];
       var LANG_NOMS = { FR: "Français", PT: "Português", DE: "Deutsch", LB: "Lëtzebuergesch" };
       var FORCE_CODE = "GRE-PARKING-SCHAFFMILL-2026-12-04";
@@ -858,7 +980,7 @@
       }
 
       function makeBadge(reg) {
-        var badge = el("span", "retire-badge", "EXPIRÉ — À RETIRER");
+        var badge = el("span", "retire-badge", "EXPIRÉ — PANNEAU À RETIRER");
         badge.setAttribute("data-live", "badge");
         badge.setAttribute("data-code", reg.code);
         badge.setAttribute("data-start-ms", String(reg.startMs));
@@ -903,12 +1025,31 @@
           var label = day + " " + MOIS[vueMois] + " " + vueAnnee;
           if (active.length) label += " — " + active.map(function (reg) { return reg.short; }).join(", ");
           btn.setAttribute("aria-label", label);
+          if (active.some(function (reg) { return reg.isParking; })) btn.classList.add("has-parking");
+          if (active.some(function (reg) { return reg.isRoute && !reg.isParking; })) btn.classList.add("has-route");
+          if (active.length) {
+            btn.setAttribute("data-regulation-code", active.map(function (reg) { return reg.code; }).join(" "));
+            var cats = [];
+            if (btn.classList.contains("has-parking")) cats.push("parking");
+            if (btn.classList.contains("has-route")) cats.push("route");
+            btn.setAttribute("data-category", cats.join(" "));
+            btn.setAttribute("data-in-force-from", active.map(function (reg) { return reg.in_force_from || ""; }).join(" "));
+            btn.setAttribute("data-in-force-to", active.map(function (reg) { return reg.in_force_to || ""; }).join(" "));
+          }
           btn.appendChild(el("span", "num", String(day)));
           var marks = el("span", "marks");
           var parkingReg = null;
+          var routeMarked = false;
           active.forEach(function (reg) {
-            if (reg.isParking && !parkingReg) parkingReg = reg;
-            reg.signs.forEach(function (sign) { marks.appendChild(makeSign(reg, sign)); });
+            if (reg.isParking) {
+              if (!parkingReg) parkingReg = reg;
+              var parkingSign = (reg.signs && reg.signs[0]) || { icon: "icons/sign_c18_stationnement_interdit.png", alt: "Stationnement interdit" };
+              marks.appendChild(makeSign(reg, parkingSign));
+            } else if (reg.isRoute && !routeMarked) {
+              routeMarked = true;
+              var routeSign = (reg.signs && reg.signs[0]) || { icon: "icons/sign_2_3_1_route_barree.png", alt: "Route barrée" };
+              marks.appendChild(makeSign(reg, routeSign));
+            }
           });
           btn.appendChild(marks);
           if (parkingReg) btn.appendChild(makeBadge(parkingReg));
@@ -931,6 +1072,13 @@
           var card = el("article", "card" + (reg.isRoute && !reg.isParking ? " is-route" : " is-parking"));
           card.id = "reg-" + reg.code;
           card.setAttribute("data-code", reg.code);
+          card.setAttribute("data-regulation-code", reg.code);
+          var cats = [];
+          if (reg.isParking) cats.push("parking");
+          if (reg.isRoute) cats.push("route");
+          card.setAttribute("data-category", cats.join(" ") || "other");
+          if (reg.in_force_from) card.setAttribute("data-in-force-from", reg.in_force_from);
+          if (reg.in_force_to) card.setAttribute("data-in-force-to", reg.in_force_to);
           card.setAttribute("data-days", reg.days.join(","));
           if (jourChoisi && reg.days.indexOf(jourChoisi) !== -1) card.classList.add("is-focus");
 
@@ -940,7 +1088,17 @@
           top.appendChild(signs);
 
           var corps = el("div", "card-corps");
-          corps.appendChild(el("p", "cat", reg.isRoute && !reg.isParking ? "Routes barrées" : "Stationnement interdit"));
+          var catBits = [];
+          if (reg.isRoute && !reg.isParking) catBits.push("Route barrée");
+          else if (prefersComplet(reg)) catBits.push("Parking complet");
+          else catBits.push("Stationnement interdit");
+          var sigs = [];
+          (reg.signs || []).forEach(function (sign) {
+            if (sign.signal && sigs.indexOf(sign.signal) === -1) sigs.push(sign.signal);
+          });
+          if (!sigs.length && reg.signals) sigs = reg.signals.slice();
+          if (sigs.length) catBits.push(sigs.join(" · "));
+          corps.appendChild(el("p", "cat", catBits.join(" · ")));
           corps.appendChild(el("h3", "", reg.short));
           corps.appendChild(el("p", "code-reg", reg.code));
           var status = el("span", "status");
@@ -954,30 +1112,51 @@
           top.appendChild(corps);
           card.appendChild(top);
 
-          var debut = el("p", "quand");
-          debut.appendChild(el("strong", "", "Début : "));
-          debut.appendChild(document.createTextNode(formatStamp(reg.in_force_from)));
-          card.appendChild(debut);
-          var fin = el("p", "quand");
-          fin.appendChild(el("strong", "", "Fin : "));
-          fin.appendChild(document.createTextNode(formatStamp(reg.in_force_to)));
-          card.appendChild(fin);
+          var quand = el("p", "quand");
+          quand.appendChild(el("strong", "", "Début : "));
+          quand.appendChild(document.createTextNode(formatStamp(reg.in_force_from)));
+          quand.appendChild(document.createTextNode(" · "));
+          quand.appendChild(el("strong", "", "Fin : "));
+          quand.appendChild(document.createTextNode(formatStamp(reg.in_force_to)));
+          card.appendChild(quand);
 
-          reg.signs.forEach(function (sign) {
-            var nom = (sign.signal ? sign.signal + " · " : "") + (sign.alt || "");
-            card.appendChild(el("p", "sign-nom", nom));
-            card.appendChild(el("p", "lang-kicker", "FR · PT · DE · LB"));
-            var ul = el("ul", "langues");
-            LANGS.forEach(function (code) {
-              var row = sign.langs[code];
-              if (!row) return;
-              var li = document.createElement("li");
-              li.appendChild(el("strong", "", code));
-              li.appendChild(document.createTextNode(" — " + LANG_NOMS[code] + " — " + row.nom + " — " + row.sens));
-              ul.appendChild(li);
+          card.appendChild(el("p", "lang-kicker", "FR · PT · DE · LB"));
+          var langNoms = {};
+          LANGS.forEach(function (code) {
+            var noms = [];
+            (reg.signs || []).forEach(function (sign) {
+              var row = sign.langs && sign.langs[code];
+              if (!row || !row.nom || noms.length) return;
+              noms.push(row.nom);
             });
-            card.appendChild(ul);
+            langNoms[code] = noms.join(" · ");
           });
+          [["FR", "PT"], ["DE", "LB"]].forEach(function (pair) {
+            var line = el("p", "lang-line");
+            pair.forEach(function (code) {
+              if (!langNoms[code]) return;
+              if (line.childNodes.length) line.appendChild(document.createTextNode(" · "));
+              line.appendChild(el("strong", "", code));
+              line.appendChild(document.createTextNode(" : " + langNoms[code]));
+            });
+            if (line.childNodes.length) card.appendChild(line);
+          });
+          var sensItems = [];
+          (reg.signs || []).forEach(function (sign) {
+            LANGS.forEach(function (code) {
+              var row = sign.langs && sign.langs[code];
+              if (!row || !row.sens) return;
+              sensItems.push(code + " — " + LANG_NOMS[code] + " — " + row.sens);
+            });
+          });
+          if (sensItems.length) {
+            var sensDetails = el("details", "articles");
+            sensDetails.appendChild(el("summary", "", "Traductions complètes"));
+            var sensList = el("ul");
+            sensItems.forEach(function (text) { sensList.appendChild(el("li", "", text)); });
+            sensDetails.appendChild(sensList);
+            card.appendChild(sensDetails);
+          }
 
           if (reg.folders && reg.folders.length) {
             var details = el("details", "articles");
@@ -1003,10 +1182,33 @@
         });
       }
 
+      function libelleJour(key) {
+        var parts = String(key || "").split("-");
+        if (parts.length < 3) return "";
+        var nom = MOIS[Number(parts[1]) - 1] || "";
+        return Number(parts[2]) + " " + nom + " " + parts[0];
+      }
+
+      function syncDateChip() {
+        var chip = document.getElementById("date-chip");
+        var label = document.getElementById("date-chip-label");
+        if (!chip || !label) return;
+        if (!jourChoisi) {
+          chip.hidden = true;
+          label.textContent = "";
+          return;
+        }
+        label.textContent = libelleJour(jourChoisi);
+        chip.hidden = false;
+      }
+
       function render() {
         document.getElementById("mois-titre").textContent = titreMois(vueAnnee, vueMois);
+        var listeTitre = document.getElementById("liste-titre");
+        if (listeTitre) listeTitre.textContent = "Règlements — " + titreMois(vueAnnee, vueMois);
         renderCalendar();
         renderList();
+        syncDateChip();
         refreshLive();
       }
 
@@ -1024,6 +1226,7 @@
           card.classList.toggle("is-focus", on);
           if (on && !first) first = card;
         });
+        syncDateChip();
         if (first) first.scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
@@ -1044,6 +1247,8 @@
             if (node.textContent !== label) node.textContent = label;
             node.classList.remove("is-avenir", "is-encours", "is-expire");
             node.classList.add(statut === "avenir" ? "is-avenir" : statut === "encours" ? "is-encours" : "is-expire");
+            var badgeOn = statut === "expire" && node.getAttribute("data-parking") === "1";
+            node.setAttribute("aria-hidden", badgeOn ? "true" : "false");
           }
         });
         document.querySelectorAll(".day").forEach(function (day) {
@@ -1052,6 +1257,7 @@
           var blink = !!day.querySelector(".sign-wrap.is-expired");
           badge.classList.toggle("is-on", blink);
           badge.setAttribute("aria-hidden", blink ? "false" : "true");
+          day.classList.toggle("has-expired-parking", blink);
         });
         var clock = document.getElementById("horloge");
         if (forceOn) {
@@ -1106,6 +1312,11 @@
         if (vueMois > 11) { vueMois = 0; vueAnnee += 1; }
         render();
       });
+      document.getElementById("date-chip-clear").addEventListener("click", function () {
+        jourChoisi = "";
+        render();
+      });
+
       document.getElementById("aujourdhui").addEventListener("click", function () {
         var today = berlinParts(Date.now());
         vueAnnee = Number(today.year);
@@ -1165,7 +1376,19 @@
       refreshLive();
       setInterval(refreshLive, 1000);
       load();
+
+      window.GrevenmacherCalendar = {
+        version: 1,
+        timezone: "Europe/Berlin",
+        forceCode: FORCE_CODE,
+        get regulations() { return regs; },
+        get catalog() { return catalog; },
+        refresh: refreshLive,
+        isExpired: function (reg) { return statutReg(reg) === "expire"; },
+        nowFor: horlogeActive
+      };
     })();
   </script>
+  <script src="nav-tabs.js"></script>
 </body>
 </html>

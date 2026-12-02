@@ -1,0 +1,81 @@
+/*
+  Barre d'onglets partagée — Carte / Calendrier.
+  Feuille autonome : la coller telle quelle sur index.html et sur calendrier.html.
+
+  Dans <head> :
+    <link rel="stylesheet" href="nav-tabs.css">
+
+  Premier enfant de <header> (le header reste bordeaux, comme sur la carte) :
+    <nav class="site-tabs" aria-label="Navigation">
+      <a class="site-tab" href="./" data-tab="carte">Carte</a>
+      <a class="site-tab" href="./calendrier.html" data-tab="calendrier">Calendrier</a>
+    </nav>
+
+  Juste avant </body> :
+    <script src="nav-tabs.js"></script>
+
+  nav-tabs.js pose .is-active et aria-current="page" selon l'URL,
+  donc le même bloc HTML sert les deux pages.
+  Retirer ensuite le lien isolé (.nav-calendrier / .nav-carte) pour ne garder que les onglets.
+*/
+
+.site-tabs,
+.site-tabs * {
+  box-sizing: border-box;
+}
+
+.site-tabs {
+  display: flex;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 0 12px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: rgba(255, 250, 246, 0.16);
+}
+
+.site-tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: #fffaf6;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.site-tab:active {
+  background: rgba(255, 250, 246, 0.12);
+}
+
+.site-tab.is-active,
+.site-tab[aria-current="page"] {
+  background: #fffaf6;
+  color: var(--wine, #8b1e3f);
+}
+
+.site-tab.is-active:active,
+.site-tab[aria-current="page"]:active {
+  background: #f3d5de;
+  color: var(--wine-dark, #6d1731);
+}
+
+.site-tab:focus-visible {
+  outline: 3px solid #e39aaf;
+  outline-offset: 2px;
+}
