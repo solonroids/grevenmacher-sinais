@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.4401636,
+          49.6752555
+        ]
+      },
+      "properties": {
+        "signal": "C,18",
+        "kind": "sinal",
+        "icon": "icons/sign_parking_complet.png",
+        "article": "166",
+        "folder": "Parking Schaffmill — Parking complet (C,18)",
+        "description": "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"420\" style=\"font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1c1916;\">\n  <tr>\n    <td width=\"84\" valign=\"top\" style=\"padding:0 12px 8px 0;\"><img src=\"icons/sign_parking_complet.png\" width=\"72\" height=\"97\" alt=\"C,18\" style=\"display:block;border:0;\" /></td>\n    <td valign=\"middle\">\n      <div style=\"font-size:20px;font-weight:bold;color:#8b1e3f;letter-spacing:0.02em;\">C,18</div>\n      <div style=\"font-size:13px;color:#5c564e;padding-top:2px;\">Code de la route&nbsp;: C,18 + panneau additionnel « Parking complet »</div>\n      <div style=\"font-size:13px;padding-top:2px;\"><b>Parking complet / Stationnement interdit</b></div>\n    </td>\n  </tr>\n  <tr><td colspan=\"2\" style=\"padding-top:2px;line-height:1.45;\">\n    <b>Règlement&nbsp;:</b> GRE-PARKING-SCHAFFMILL-2026-12-04<br/>\n    <b>En vigueur&nbsp;:</b> du vendredi 4 décembre 2026, 12h00, au samedi 5 décembre 2026, 20h00<br/>\n    <b>Domaine d'application&nbsp;:</b> Parking Schaffmill — Parking complet.<br/>\n    <b>Base légale&nbsp;:</b> Article 166, sous u, du Code de la route. Cette disposition remplace provisoirement les dispositions du règlement communal de circulation du 23 octobre 2018.<br/>\n    <b>Coordonnées&nbsp;:</b> 49.6752555, 6.4401636\n  </td></tr>\n  <tr><td colspan=\"2\" style=\"padding-top:10px;padding-bottom:2px;font-size:12px;font-weight:bold;color:#8b1e3f;\">\n    Nom et signification — FR · PT · DE · LB\n  </td></tr>\n  <tr><td colspan=\"2\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;border:1px solid #d9d0c3;font-size:12px;\"><tr style=\"background:#8b1e3f;color:#fffaf6;\"><th align=\"left\" style=\"padding:5px 7px;font-size:11px;\">Langue</th><th align=\"left\" style=\"padding:5px 7px;font-size:11px;\">Nom</th><th align=\"left\" style=\"padding:5px 7px;font-size:11px;\">Signification</th></tr><tr style=\"background:#ffffff;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>FR</b> — Français</td><td valign=\"top\" style=\"padding:5px 7px;\">Parking complet / Stationnement interdit</td><td valign=\"top\" style=\"padding:5px 7px;\">Le stationnement est interdit sur l'ensemble du Parking Schaffmill pendant la période indiquée.</td></tr><tr style=\"background:#f4f0e8;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>PT</b> — Português</td><td valign=\"top\" style=\"padding:5px 7px;\">Parque completo / Estacionamento proibido</td><td valign=\"top\" style=\"padding:5px 7px;\">O estacionamento é interdito em todo o Parking Schaffmill durante o período indicado.</td></tr><tr style=\"background:#ffffff;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>DE</b> — Deutsch</td><td valign=\"top\" style=\"padding:5px 7px;\">Parkplatz belegt / Parken verboten</td><td valign=\"top\" style=\"padding:5px 7px;\">Das Parken auf dem gesamten Parkplatz Schaffmill ist während des angegebenen Zeitraums verboten.</td></tr><tr style=\"background:#f4f0e8;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>LB</b> — Lëtzebuergesch</td><td valign=\"top\" style=\"padding:5px 7px;\">Parking voll / Parken verbueden</td><td valign=\"top\" style=\"padding:5px 7px;\">D'Parken um ganzen Parking Schaffmill ass während der uginnener Zäit verbueden.</td></tr></table></td></tr>\n  <tr><td colspan=\"2\" style=\"padding-top:8px;font-size:11px;color:#5c564e;line-height:1.4;\">\n    Source&nbsp;: aire de stationnement OpenStreetMap (way 220247497), le long de Schaffmill, en face du CIS Grevenmacher-Mertert (14 Schaffmill), commune de Grevenmacher (Gréiwemaacher). Ville de Grevenmacher — Service circulation, tél. 75 03 111.\n  </td></tr>\n</table>"
+      }
+    }
+  ]
+}

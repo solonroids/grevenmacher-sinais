@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#8b1e3f">
-  <meta name="description" content="Carte de la signalisation routière du règlement GRE-162-2026 à Grevenmacher, Luxembourg.">
+  <meta name="description" content="Carte de la signalisation routière à Grevenmacher, Luxembourg.">
   <meta name="apple-mobile-web-app-title" content="Signaux Grevenmacher">
   <title>Signalisation routière — Grevenmacher</title>
   <link rel="icon" href="icons/sign_2_1_1_acces_interdit.png" type="image/png">
@@ -249,6 +249,7 @@
       touch-action: manipulation;
       -webkit-user-drag: none;
       user-select: none;
+      object-fit: contain;
     }
     .sign-marker:focus-visible {
       outline: 3px solid #e39aaf;
@@ -349,21 +350,13 @@
   <div class="tools">
     <div class="legend" id="legend">
       <figure>
-        <img src="icons/sign_2_1_1_acces_interdit.png" width="32" height="32" alt="">
-        <figcaption><strong>2/1/1</strong> Accès interdit</figcaption>
-      </figure>
-      <figure>
-        <img src="icons/sign_2_2_1_circulation_interdite.png" width="32" height="32" alt="">
-        <figcaption><strong>2/2/1</strong> Circulation interdite</figcaption>
-      </figure>
-      <figure>
-        <img src="icons/sign_2_3_1_route_barree.png" width="32" height="32" alt="">
-        <figcaption><strong>2/3/1</strong> Route barrée</figcaption>
+        <img src="icons/sign_parking_complet.png" width="32" height="36" alt="">
+        <figcaption><strong>C,18</strong> Parking complet</figcaption>
       </figure>
     </div>
     <div class="actions">
       <button type="button" id="btn-copy">Copier le lien KML</button>
-      <a id="btn-download" href="latest.kmz" download="GRE-162-2026.kmz">Télécharger le KMZ</a>
+      <a id="btn-download" href="latest.kmz" download="GRE-PARKING-SCHAFFMILL-2026-12-04.kmz">Télécharger le KMZ</a>
       <button type="button" id="btn-fit">Recentrer la carte</button>
     </div>
     <p class="hint" id="hint">La même adresse permanente est mise à jour à chaque nouveau règlement. <code>latest.kmz</code> et <code>latest.kml</code> fonctionnent dans Google Earth et dans Google My Maps.</p>
@@ -509,10 +502,49 @@
         }, 1800);
       }
 
+      var LEGENDS = {
+        "C,18": ["icons/sign_parking_complet.png", "C,18", "Parking complet"],
+        "2/1/1": ["icons/sign_2_1_1_acces_interdit.png", "2/1/1", "Accès interdit"],
+        "2/2/1": ["icons/sign_2_2_1_circulation_interdite.png", "2/2/1", "Circulation interdite"],
+        "2/3/1": ["icons/sign_2_3_1_route_barree.png", "2/3/1", "Route barrée"]
+      };
+
       function iconSize(props) {
         if (props.kind === "edificio") return [26, 26];
-        if (props.signal === "2/3/1") return [34, 46];
+        var signal = String(props.signal || "");
+        var icon = String(props.icon || "");
+        if (signal === "2/3/1" || signal === "C,18" || /(?:route_barree|parking_complet)\.png$/.test(icon)) {
+          return [34, 46];
+        }
         return [34, 34];
+      }
+
+      function renderLegend(reg) {
+        var legend = document.getElementById("legend");
+        var signals = reg && reg.signals && reg.signals.length ? reg.signals : ["2/1/1", "2/2/1", "2/3/1"];
+        legend.replaceChildren();
+        signals.forEach(function (code) {
+          var item = LEGENDS[code];
+          if (!item) return;
+          var figure = document.createElement("figure");
+          var img = document.createElement("img");
+          img.src = item[0];
+          img.width = 32;
+          img.height = 36;
+          img.alt = "";
+          var caption = document.createElement("figcaption");
+          var strong = document.createElement("strong");
+          strong.textContent = item[1];
+          caption.appendChild(strong);
+          caption.appendChild(document.createTextNode(" " + item[2]));
+          figure.appendChild(img);
+          figure.appendChild(caption);
+          legend.appendChild(figure);
+        });
+      }
+
+      function fresh(url) {
+        return url + (url.indexOf("?") === -1 ? "?" : "&") + "v=" + Date.now();
       }
 
       function articleKey(value) {
@@ -548,6 +580,19 @@
       function applyFit() {
         if (!pendingBounds || pendingBounds.isEmpty()) return;
         map.resize();
+        var sw = pendingBounds.getSouthWest();
+        var ne = pendingBounds.getNorthEast();
+        var spanLng = Math.abs(ne.lng - sw.lng);
+        var spanLat = Math.abs(ne.lat - sw.lat);
+        if (spanLng < 0.0002 && spanLat < 0.00015) {
+          map.easeTo({
+            center: pendingBounds.getCenter(),
+            zoom: 17,
+            bearing: 0,
+            pitch: 0
+          });
+          return;
+        }
         map.fitBounds(pendingBounds, {
           padding: 36,
           maxZoom: 17,
@@ -615,7 +660,9 @@
         titleEl.textContent = reg.title;
         kickerEl.textContent = (catalog.municipality || "Grevenmacher") + (catalog.country ? " · " + catalog.country : "");
         metaEl.textContent = [reg.local, reg.in_force_text].filter(Boolean).join(" · ");
-        if (reg.kmz) downloadEl.setAttribute("download", (reg.code || "latest") + ".kmz");
+        downloadEl.setAttribute("href", "latest.kmz");
+        downloadEl.setAttribute("download", ((catalog && catalog.latest_code) || reg.code || "latest") + ".kmz");
+        renderLegend(reg);
         renderFolders(reg);
         clearMarkers();
 
@@ -692,7 +739,7 @@
           return;
         }
         setStatus("Chargement du règlement…");
-        fetch(reg.geojson)
+        fetch(fresh(reg.geojson), { cache: "no-store" })
           .then(function (response) {
             if (!response.ok) throw new Error("HTTP " + response.status);
             return response.json();
@@ -746,7 +793,7 @@
       window.addEventListener("resize", function () { map.resize(); });
       selectEl.addEventListener("change", function () { loadRegulation(selectEl.value); });
 
-      fetch("regulations.json")
+      fetch(fresh("regulations.json"), { cache: "no-store" })
         .then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json();

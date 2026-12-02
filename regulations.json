@@ -5,6 +5,27 @@
   "public_base_url": "https://solonroids.github.io/grevenmacher-sinais",
   "regulations": [
     {
+      "code": "GRE-PARKING-SCHAFFMILL-2026-12-04",
+      "title": "GRE-PARKING-SCHAFFMILL-2026-12-04 — Parking Schaffmill (Parking complet)",
+      "local": "Grevenmacher, Luxembourg",
+      "in_force_text": "du vendredi 4 décembre 2026, 12h00, au samedi 5 décembre 2026, 20h00",
+      "in_force_from": "2026-12-04T12:00:00+01:00",
+      "in_force_to": "2026-12-05T20:00:00+01:00",
+      "articles": ["166"],
+      "article_count": 1,
+      "segments": 0,
+      "sign_points": 1,
+      "reference_points": 0,
+      "signals": ["C,18"],
+      "kml": "archive/GRE-PARKING-SCHAFFMILL-2026-12-04.kml",
+      "geojson": "archive/GRE-PARKING-SCHAFFMILL-2026-12-04.geojson",
+      "kmz": "archive/GRE-PARKING-SCHAFFMILL-2026-12-04.kmz",
+      "folders": [
+        "Parking Schaffmill — Parking complet (C,18)"
+      ],
+      "updated_at": "2026-12-02T11:32:00+01:00"
+    },
+    {
       "code": "GRE-162-2026",
       "title": "GRE-162-2026 — Signalisation routière à Grevenmacher (articles 1 à 10)",
       "local": "Grevenmacher, Luxembourg",
@@ -40,6 +61,6 @@
       ]
     }
   ],
-  "latest_code": "GRE-162-2026",
-  "updated_at": "2026-12-01T21:45:58+01:00"
+  "latest_code": "GRE-PARKING-SCHAFFMILL-2026-12-04",
+  "updated_at": "2026-12-02T11:32:00+01:00"
 }
