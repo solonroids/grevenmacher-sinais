@@ -1,0 +1,45 @@
+{
+  "municipality": "Grevenmacher",
+  "country": "Luxembourg",
+  "timezone": "Europe/Berlin",
+  "public_base_url": "https://solonroids.github.io/grevenmacher-sinais",
+  "regulations": [
+    {
+      "code": "GRE-162-2026",
+      "title": "GRE-162-2026 — Sinais de trânsito, Grevenmacher (artigos 1 a 10)",
+      "local": "Grevenmacher, Luxemburgo",
+      "in_force_text": "13 de dezembro de 2026, 10h00–12h00",
+      "in_force_from": "2026-12-13T10:00:00+01:00",
+      "in_force_to": "2026-12-13T12:00:00+01:00",
+      "articles": ["1", "2", "3A", "3B", "4", "5", "6", "7", "8", "9", "10"],
+      "article_count": 10,
+      "segments": 0,
+      "sign_points": 22,
+      "reference_points": 2,
+      "signals": ["2/1/1", "2/2/1", "2/3/1"],
+      "kml": "archive/GRE-162-2026.kml",
+      "geojson": "archive/GRE-162-2026.geojson",
+      "validation_summary": {
+        "VERIFICADO": 34,
+        "ATENÇÃO": 1,
+        "DISCREPÂNCIA": 0
+      },
+      "updated_at": "2026-12-01T21:45:58+01:00",
+      "kmz": "archive/GRE-162-2026.kmz",
+      "folders": [
+        "Artigo 1 — Rue des Bateliers (2/3/1)",
+        "Artigo 2 — Rue de la Gare (2/1/1)",
+        "Artigo 3 — Rue de la Moselle (2/2/1 e 2/3/1)",
+        "Artigo 4 — Rue Pierre d'Osbourg (2/2/1)",
+        "Artigo 5 — Rue Victor Prost (2/3/1)",
+        "Artigo 6 — Rue Mathias Schou (2/3/1)",
+        "Artigo 7 — Rue Sainte-Catherine (2/2/1)",
+        "Artigo 8 — Rue de Thionville (2/3/1)",
+        "Artigo 9 — Rue de Trèves, parte B (2/3/1)",
+        "Artigo 10 — Rue de Trèves, parte C (2/3/1)"
+      ]
+    }
+  ],
+  "latest_code": "GRE-162-2026",
+  "updated_at": "2026-12-01T21:45:58+01:00"
+}

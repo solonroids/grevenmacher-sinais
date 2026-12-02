@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8b1e3f">
+  <meta name="description" content="Mapa dos sinais de trânsito do regulamento GRE-162-2026 em Grevenmacher, Luxemburgo.">
+  <title>GRE-162-2026 — Sinais de trânsito, Grevenmacher</title>
+  <link rel="icon" href="icons/sign_2_1_1_acces_interdit.png" type="image/png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root {
+      --wine: #8b1e3f;
+      --wine-dark: #6d1731;
+      --ink: #1c1916;
+      --muted: #5c564e;
+      --paper: #f6f1ea;
+      --card: #fffaf6;
+      --line: #e4d9cc;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; height: 100%; }
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.35;
+    }
+    header {
+      background: var(--wine);
+      color: #fffaf6;
+      padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));
+    }
+    .kicker {
+      margin: 0 0 4px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      line-height: 1.25;
+      font-weight: 700;
+    }
+    #reg-meta {
+      margin: 6px 0 0;
+      font-size: 0.92rem;
+      color: #f3d5de;
+    }
+    .reg-label {
+      display: block;
+      margin-top: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    #reg-select {
+      display: block;
+      width: 100%;
+      margin-top: 6px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 16px;
+    }
+    .tools {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 0 0 8px;
+    }
+    .legend figure {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      min-height: 40px;
+      flex: 1 1 150px;
+    }
+    .legend img {
+      width: 32px;
+      height: 36px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 6px;
+    }
+    .legend figcaption {
+      font-size: 14px;
+    }
+    .legend strong { color: var(--wine); font-weight: 700; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .actions button,
+    .actions a {
+      appearance: none;
+      -webkit-appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--wine);
+      background: var(--card);
+      color: var(--wine);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .actions button:active,
+    .actions a:active,
+    .actions button.is-done {
+      background: var(--wine);
+      color: #fff;
+    }
+    .actions button:focus-visible,
+    .actions a:focus-visible,
+    #reg-select:focus-visible,
+    details button:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #e39aaf;
+      outline-offset: 2px;
+    }
+    details {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    summary {
+      min-height: 44px;
+      padding: 10px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::before {
+      content: "";
+      display: inline-block;
+      width: 0.45em;
+      height: 0.45em;
+      margin-right: 8px;
+      border-right: 2px solid var(--wine);
+      border-bottom: 2px solid var(--wine);
+      transform: rotate(-45deg) translateY(-2px);
+    }
+    details[open] summary::before {
+      transform: rotate(45deg) translateY(-2px);
+    }
+    #folder-list {
+      list-style: none;
+      margin: 0;
+      padding: 0 8px 8px;
+      max-height: 28dvh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    #folder-list button {
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      text-align: left;
+      touch-action: manipulation;
+    }
+    #folder-list button:active,
+    #folder-list button.is-on {
+      background: #f8e8ee;
+      color: var(--wine-dark);
+    }
+    #status {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    #status:empty { display: none; }
+    #status.is-error { color: #8b1e1e; }
+    #map {
+      flex: 1 1 auto;
+      min-height: 220px;
+      width: 100%;
+      background: #d9e2dc;
+    }
+    .leaflet-bottom {
+      bottom: env(safe-area-inset-bottom);
+    }
+    .sign-icon {
+      background: transparent;
+      border: 0;
+    }
+    .sign-popup .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      background: #fffaf6;
+      color: #1c1916;
+      box-shadow: 0 8px 24px rgba(28, 25, 22, 0.28);
+    }
+    .sign-popup .leaflet-popup-content {
+      margin: 12px 12px 14px;
+      max-height: min(28dvh, 240px);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      line-height: 1.4;
+      color: #1c1916;
+    }
+    .sign-popup .leaflet-popup-content table {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    .sign-popup .leaflet-popup-content img {
+      max-width: 64px;
+      height: auto !important;
+    }
+    .sign-popup .leaflet-popup-content td,
+    .sign-popup .leaflet-popup-content th {
+      width: auto !important;
+      white-space: normal !important;
+    }
+    .sign-popup .leaflet-popup-close-button {
+      width: 36px;
+      height: 36px;
+      font-size: 22px;
+      color: var(--wine);
+      padding: 0;
+    }
+    .sign-popup .leaflet-popup-tip {
+      background: #fffaf6;
+    }
+    @media (min-width: 800px) {
+      header {
+        display: grid;
+        grid-template-columns: 1fr minmax(220px, 320px);
+        gap: 16px;
+        align-items: end;
+      }
+      .reg-label { margin-top: 0; }
+      h1 { font-size: 1.45rem; }
+      #map { min-height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="kicker" id="reg-kicker">Grevenmacher</p>
+      <h1 id="reg-title">Sinais de trânsito</h1>
+      <p id="reg-meta"></p>
+    </div>
+    <label class="reg-label" for="reg-select">Regulamento
+      <select id="reg-select"></select>
+    </label>
+  </header>
+  <div class="tools">
+    <div class="legend" id="legend">
+      <figure>
+        <img src="icons/sign_2_1_1_acces_interdit.png" width="32" height="32" alt="">
+        <figcaption><strong>2/1/1</strong> Acesso proibido</figcaption>
+      </figure>
+      <figure>
+        <img src="icons/sign_2_2_1_circulation_interdite.png" width="32" height="32" alt="">
+        <figcaption><strong>2/2/1</strong> Circulação interdita</figcaption>
+      </figure>
+      <figure>
+        <img src="icons/sign_2_3_1_route_barree.png" width="32" height="32" alt="">
+        <figcaption><strong>2/3/1</strong> Rota barrada</figcaption>
+      </figure>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-copy">Copiar URL do KML</button>
+      <a id="btn-download" href="latest.kmz" download="GRE-162-2026.kmz">Descarregar KMZ</a>
+      <button type="button" id="btn-fit">Ajustar mapa</button>
+    </div>
+    <details id="articles">
+      <summary>Artigos</summary>
+      <ul id="folder-list"></ul>
+    </details>
+    <p id="status" role="status"></p>
+  </div>
+  <div id="map" role="region" aria-label="Mapa dos sinais"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    (function () {
+      var catalog = null;
+      var current = null;
+      var layer = L.layerGroup();
+      var statusEl = document.getElementById("status");
+      var selectEl = document.getElementById("reg-select");
+      var titleEl = document.getElementById("reg-title");
+      var metaEl = document.getElementById("reg-meta");
+      var kickerEl = document.getElementById("reg-kicker");
+      var folderList = document.getElementById("folder-list");
+      var copyBtn = document.getElementById("btn-copy");
+
+      var map = L.map("map", { zoomControl: false });
+      L.control.zoom({ position: "topright" }).addTo(map);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+      layer.addTo(map);
+      map.setView([49.6786, 6.4436], 16);
+
+      function setStatus(message, isError) {
+        statusEl.textContent = message || "";
+        statusEl.className = isError ? "is-error" : "";
+      }
+
+      function iconSize(props) {
+        if (props.kind === "edificio") return [26, 26];
+        if (props.signal === "2/3/1") return [34, 46];
+        return [34, 34];
+      }
+
+      function groupOffsets(count) {
+        if (count <= 1) return [[0, 0]];
+        var radius = count === 2 ? 28 : 26;
+        var offsets = [];
+        for (var i = 0; i < count; i++) {
+          var angle = -Math.PI / 2 + (2 * Math.PI * i) / count;
+          offsets.push([Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)]);
+        }
+        return offsets;
+      }
+
+      function fitTo(target) {
+        var bounds = target && target.getBounds ? target.getBounds() : null;
+        if (!bounds || !bounds.isValid()) return;
+        map.invalidateSize();
+        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 18 });
+      }
+
+      function renderFolders(reg) {
+        folderList.replaceChildren();
+        (reg.folders || []).forEach(function (name) {
+          var li = document.createElement("li");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.textContent = name;
+          button.addEventListener("click", function () {
+            folderList.querySelectorAll("button").forEach(function (el) {
+              el.classList.remove("is-on");
+            });
+            button.classList.add("is-on");
+            var group = L.featureGroup();
+            layer.eachLayer(function (marker) {
+              if (marker.featureFolder === name) group.addLayer(marker);
+            });
+            fitTo(group);
+          });
+          li.appendChild(button);
+          folderList.appendChild(li);
+        });
+      }
+
+      function showRegulation(reg, collection) {
+        current = reg;
+        titleEl.textContent = reg.title;
+        document.title = reg.title;
+        kickerEl.textContent = (catalog.municipality || "Grevenmacher") + (catalog.country ? " · " + catalog.country : "");
+        metaEl.textContent = [reg.local, reg.in_force_text].filter(Boolean).join(" · ");
+        renderFolders(reg);
+        layer.clearLayers();
+
+        var features = (collection.features || []).filter(function (feature) {
+          return feature.geometry && feature.geometry.type === "Point";
+        });
+        var groups = new Map();
+        features.forEach(function (feature) {
+          var coords = feature.geometry.coordinates;
+          var key = coords[0].toFixed(6) + "," + coords[1].toFixed(6);
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(feature);
+        });
+
+        features.forEach(function (feature) {
+          var coords = feature.geometry.coordinates;
+          var key = coords[0].toFixed(6) + "," + coords[1].toFixed(6);
+          var siblings = groups.get(key);
+          var index = siblings.indexOf(feature);
+          var shift = groupOffsets(siblings.length)[index];
+          var props = feature.properties || {};
+          var size = iconSize(props);
+          var label = props.kind === "edificio" ? "Edifício de referência" : ("Sinal " + (props.signal || ""));
+          var icon = L.icon({
+            iconUrl: props.icon,
+            iconSize: size,
+            iconAnchor: [size[0] / 2 - shift[0], size[1] - shift[1]],
+            popupAnchor: [0, -Math.round(size[1] * 0.72)],
+            className: "sign-icon"
+          });
+          var marker = L.marker([coords[1], coords[0]], { icon: icon, keyboard: true, alt: label });
+          marker.featureFolder = props.folder || "";
+          marker.bindPopup(props.description || "", { maxWidth: 440, className: "sign-popup", autoPanPadding: [12, 12] });
+          layer.addLayer(marker);
+        });
+
+        setStatus("");
+        fitTo(layer);
+      }
+
+      function loadRegulation(code) {
+        var reg = (catalog.regulations || []).find(function (item) { return item.code === code; });
+        if (!reg) {
+          setStatus("Regulamento não encontrado.", true);
+          return;
+        }
+        setStatus("A carregar…");
+        fetch(reg.geojson)
+          .then(function (response) {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return response.json();
+          })
+          .then(function (collection) { showRegulation(reg, collection); })
+          .catch(function () { setStatus("Não foi possível carregar os sinais.", true); });
+      }
+
+      function absoluteKml() {
+        if (!current || !current.kml) return "";
+        return new URL(current.kml, window.location.href).href;
+      }
+
+      copyBtn.addEventListener("click", function () {
+        var url = absoluteKml();
+        if (!url) return;
+        var done = function () {
+          copyBtn.classList.add("is-done");
+          copyBtn.textContent = "Copiado";
+          setStatus(url);
+          window.setTimeout(function () {
+            copyBtn.classList.remove("is-done");
+            copyBtn.textContent = "Copiar URL do KML";
+          }, 1600);
+        };
+        var fail = function () { setStatus("Não foi possível copiar o URL.", true); };
+        var legacy = function () {
+          var area = document.createElement("textarea");
+          area.value = url;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.left = "-9999px";
+          document.body.appendChild(area);
+          area.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+          area.remove();
+          ok ? done() : fail();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done).catch(legacy);
+        } else {
+          legacy();
+        }
+      });
+
+      document.getElementById("btn-fit").addEventListener("click", function () {
+        folderList.querySelectorAll("button").forEach(function (el) { el.classList.remove("is-on"); });
+        fitTo(layer);
+      });
+
+      document.getElementById("articles").addEventListener("toggle", function () {
+        map.invalidateSize();
+      });
+      window.addEventListener("resize", function () { map.invalidateSize(); });
+      window.addEventListener("load", function () {
+        map.invalidateSize();
+        if (layer.getLayers().length) fitTo(layer);
+      });
+      selectEl.addEventListener("change", function () { loadRegulation(selectEl.value); });
+
+      fetch("regulations.json")
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          catalog = data;
+          var regs = data.regulations || [];
+          regs.forEach(function (reg) {
+            var option = document.createElement("option");
+            option.value = reg.code;
+            option.textContent = reg.code + " — " + (reg.local || data.municipality || "");
+            selectEl.appendChild(option);
+          });
+          var initial = data.latest_code || (regs[0] && regs[0].code);
+          if (initial) selectEl.value = initial;
+          loadRegulation(selectEl.value);
+        })
+        .catch(function () { setStatus("Não foi possível carregar o regulamento.", true); });
+    })();
+  </script>
+</body>
+</html>
