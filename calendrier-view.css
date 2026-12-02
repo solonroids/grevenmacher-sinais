@@ -259,8 +259,6 @@
     }
 #calendrier-root .sign-wrap.is-expired{
       border-color: var(--red-deep);
-      -webkit-animation: blinkExpiredRed 0.75s ease-in-out infinite;
-      animation: blinkExpiredRed 0.75s ease-in-out infinite;
     }
 #calendrier-root .retire-badge{
       display: none;
@@ -273,8 +271,6 @@
     }
 #calendrier-root .retire-badge.is-on{
       display: inline-block;
-      -webkit-animation: blinkExpiredRed 0.75s ease-in-out infinite;
-      animation: blinkExpiredRed 0.75s ease-in-out infinite;
     }
 #calendrier-root .day .retire-badge.is-on{
       position: absolute;
@@ -305,36 +301,6 @@
       padding: 5px 8px;
       font-size: 12px;
       letter-spacing: 0.02em;
-    }
-@-webkit-keyframes blinkExpiredRed{
-      0%, 100% {
-        opacity: 1;
-        -webkit-transform: scale(1);
-        transform: scale(1);
-        border-color: #9d0000;
-        box-shadow: 0 0 6px 2px rgba(220, 0, 0, 0.95), 0 0 0 2px rgba(160, 0, 0, 0.9);
-      }
-      50% {
-        opacity: 1;
-        -webkit-transform: scale(1.06);
-        transform: scale(1.06);
-        border-color: #ff2b2b;
-        box-shadow: 0 0 18px 7px rgba(255, 0, 0, 1), 0 0 0 5px rgba(255, 40, 40, 0.72);
-      }
-    }
-@keyframes blinkExpiredRed{
-      0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-        border-color: #9d0000;
-        box-shadow: 0 0 6px 2px rgba(220, 0, 0, 0.95), 0 0 0 2px rgba(160, 0, 0, 0.9);
-      }
-      50% {
-        opacity: 1;
-        transform: scale(1.06);
-        border-color: #ff2b2b;
-        box-shadow: 0 0 18px 7px rgba(255, 0, 0, 1), 0 0 0 5px rgba(255, 40, 40, 0.72);
-      }
     }
 #calendrier-root .cal-bloc{ padding: 10px; }
 #calendrier-root .note{ margin: 8px 0 0; }
@@ -508,22 +474,13 @@
 #calendrier-root .marks .sign-wrap.is-expired{
       background: var(--red);
       border-radius: 50%;
-      -webkit-animation: blinkDotRed 0.75s ease-in-out infinite;
-      animation: blinkDotRed 0.75s ease-in-out infinite;
     }
-@-webkit-keyframes blinkDotRed{
-      0%, 100% { background: #9d0000; box-shadow: 0 0 0 0 rgba(208, 0, 0, 0.35); }
-      50% { background: #ff2a2a; box-shadow: 0 0 0 3px rgba(255, 40, 40, 0.55); }
-    }
-@keyframes blinkDotRed{
-      0%, 100% { background: #9d0000; box-shadow: 0 0 0 0 rgba(208, 0, 0, 0.35); }
-      50% { background: #ff2a2a; box-shadow: 0 0 0 3px rgba(255, 40, 40, 0.55); }
-    }
-#calendrier-root .day.has-parking{ border-color: #2a5ea8; background: #f4f8fc; }
-#calendrier-root .day.has-route:not(.has-parking){ border-color: var(--route); background: #f3f8f5; }
+#calendrier-root .day.has-parking,
+#calendrier-root .day.has-route:not(.has-parking){ border-color: #d6d3d1; background: #fff; color: var(--ink); }
 #calendrier-root .day.has-expired-parking{
-      border-color: var(--red);
-      background: #fff1f1;
+      border-color: #b91c1c;
+      background: #fee2e2;
+      color: #991b1b;
     }
 #calendrier-root .day.is-selected.has-expired-parking, #calendrier-root .day.is-selected.has-parking, #calendrier-root .day.is-selected.has-route{
       box-shadow: inset 0 0 0 2px var(--wine);
@@ -563,6 +520,22 @@
       font-size: 14px;
       font-weight: 700;
     }
+#calendrier-root .date-chip .day-add{
+      flex: 1 1 100%;
+      margin-left: 0;
+      background: var(--wine);
+      color: #fffaf6;
+      border-color: var(--wine);
+    }
+#calendrier-root #voir-tout{
+      margin-left: 0;
+      background: var(--card);
+      color: var(--wine);
+}
+#calendrier-root #voir-tout[aria-pressed="true"]{
+      background: var(--wine);
+      color: #fffaf6;
+}
 #calendrier-root .date-chip button:active{ background: var(--wine); color: #fff; }
 #calendrier-root .essai{ background: #fff6f6; border-color: #f0c8c8; }
 #calendrier-root .mode-bouton, #calendrier-root .mode-bouton[aria-checked="true"]{
@@ -577,26 +550,36 @@
 #calendrier-root header { display: block; padding-top: 12px; }
 #calendrier-root header .lang-ordre { color: #f3d5de; }
 
-#calendrier-root .day.has-test-green,
-#calendrier-root .day.has-test-green.has-parking,
-#calendrier-root .day.has-test-green.has-route,
-#calendrier-root .day.has-test-green.has-expired-parking {
-  border-color: #16a34a;
-  background: #dcfce7;
-  color: #15803d;
+#calendrier-root .day.is-scheduled {
+  border: 1px solid #d6d3d1;
+  background: #fff;
+  color: var(--ink);
 }
-#calendrier-root .day.has-test-green .num { color: #15803d; }
-#calendrier-root .day.has-test-green.is-today .num {
-  background: #15803d;
-  color: #fff;
+#calendrier-root .day.is-test-day {
+  border: 2px dashed #64748b;
+  background: #f1f5f9;
+  color: #334155;
 }
-#calendrier-root .day.has-test-green::after {
+#calendrier-root .day.is-test-day .num { color: #334155; }
+#calendrier-root .day.is-test-day::after {
   content: "TEST";
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: #15803d;
+  color: #475569;
   line-height: 1;
+}
+#calendrier-root.is-test-mode .day.is-test-day,
+#calendrier-root.is-test-mode .day.is-test-day.has-parking,
+#calendrier-root.is-test-mode .day.is-test-day.has-route,
+#calendrier-root.is-test-mode .day.is-test-day.has-expired-parking {
+  border: 2px solid #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
+#calendrier-root.is-test-mode .day.is-test-day .num,
+#calendrier-root.is-test-mode .day.is-test-day::after {
+  color: #15803d;
 }
 #calendrier-root .day.is-selected.has-test-green {
   box-shadow: inset 0 0 0 2px #15803d;
@@ -611,6 +594,11 @@
   animation: none !important;
 }
 #calendrier-root .card.is-test-green {
+  border-color: #94a3b8;
+  border-left: 4px dashed #64748b;
+  background: #f8fafc;
+}
+#calendrier-root.is-test-mode .card.is-test-green {
   border-color: #16a34a;
   border-left: 4px solid #16a34a;
   background: #f0fdf4;
@@ -637,6 +625,13 @@
   background: #15803d;
   color: #fff;
 }
+#calendrier-root .status.is-test {
+  background: #e2e8f0;
+  color: #334155;
+}
+#calendrier-root.is-test-mode .mode-bouton[aria-checked="true"] .interrupteur {
+  background: #16a34a;
+}
 #calendrier-root .lieu,
 #calendrier-root .action-line {
   margin: 8px 0 0;
@@ -646,4 +641,54 @@
 #calendrier-root .action-line {
   font-weight: 700;
   color: #15803d;
+}
+#calendrier-root .day.is-active-day,
+#calendrier-root .day.is-active-day.has-parking,
+#calendrier-root .day.is-active-day.has-route,
+#calendrier-root .day.is-active-day.has-test-green,
+#calendrier-root .day.is-active-day.has-expired-parking {
+  border: 2px solid #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+}
+#calendrier-root .day.is-active-day .num {
+  color: #15803d;
+}
+#calendrier-root .day.is-expired-day,
+#calendrier-root .day.is-expired-day.has-parking,
+#calendrier-root .day.is-expired-day.has-route,
+#calendrier-root .day.has-expired-parking:not(.is-active-day) {
+  border: 2px solid #b91c1c;
+  background: #fee2e2;
+  color: #991b1b;
+}
+#calendrier-root .day.is-expired-day .num,
+#calendrier-root .day.has-expired-parking:not(.is-active-day) .num {
+  color: #991b1b;
+}
+#calendrier-root .day.is-selected.is-active-day {
+  box-shadow: inset 0 0 0 2px #15803d;
+}
+#calendrier-root #grille .marks {
+  min-height: 0;
+}
+#calendrier-root #grille .marks .sign-wrap,
+#calendrier-root #grille .marks .sign-wrap[data-parking="1"],
+#calendrier-root #grille .marks .sign-wrap.is-expired,
+#calendrier-root #grille .marks .sign-wrap.is-test-green,
+#calendrier-root #grille .marks .sign-wrap.is-test-green[data-parking="1"],
+#calendrier-root #grille .marks .sign-wrap.is-test-green.is-expired {
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-animation: none !important;
+  animation: none !important;
+  transform: none !important;
+  overflow: hidden !important;
 }

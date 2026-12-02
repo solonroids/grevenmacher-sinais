@@ -117,6 +117,7 @@
 
 #notifications-root .badge.is-scheduled { background: #efe6da; color: var(--ink); }
 #notifications-root .badge.is-done { background: #efe6da; color: var(--muted); }
+#notifications-root .badge.is-test { background: #e2e8f0; color: #334155; }
 
 #notifications-root .alert-card h2 {
   margin: 0;
@@ -289,9 +290,9 @@
   background: #fffaf6;
 }
 .entry-actions .delete-btn {
-  border-color: #e4d9cc;
-  color: #5c564e;
-  background: transparent;
+  border-color: #dc2626;
+  color: #b91c1c;
+  background: #fef2f2;
 }
 
 .result-card.is-test-green {
@@ -347,7 +348,8 @@
   color: #5c564e;
 }
 #entry-editor input,
-#entry-editor textarea {
+#entry-editor textarea,
+#entry-editor select {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -359,6 +361,13 @@
   color: #1c1916;
   font: inherit;
   font-size: 16px;
+}
+#entry-editor .is-hidden { display: none !important; }
+#entry-editor .editor-coords {
+  margin: 6px 0 0;
+  color: #5c564e;
+  font-size: 12px;
+  line-height: 1.4;
 }
 #entry-editor textarea { min-height: 88px; resize: vertical; }
 #entry-editor .editor-actions {

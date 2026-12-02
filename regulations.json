@@ -46,7 +46,10 @@
         "Parking Schaffmill — Parking complet (C,18)"
       ],
       "updated_at": "2026-12-02T11:32:00+01:00",
-      "completed": false
+      "completed": false,
+      "test": true,
+      "test_color": "green",
+      "test_green": true
     },
     {
       "code": "GRE-162-2026",
@@ -92,6 +95,8 @@
       "in_force_from": "2026-12-10T08:00:00+01:00",
       "in_force_to": "2026-12-10T18:00:00+01:00",
       "signals": ["C,18"],
+      "test": true,
+      "test_color": "green",
       "test_green": true,
       "completed": false
     },
@@ -103,6 +108,8 @@
       "in_force_from": "2026-12-11T08:00:00+01:00",
       "in_force_to": "2026-12-11T18:00:00+01:00",
       "signals": ["C,18"],
+      "test": true,
+      "test_color": "green",
       "test_green": true,
       "completed": false
     }
