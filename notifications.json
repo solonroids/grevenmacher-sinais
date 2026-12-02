@@ -6,7 +6,7 @@
     {
       "code": "GRE-PARKING-SCHAFFMILL-2026-12-04",
       "title": "Parking Schaffmill (Parking complet)",
-      "status": "active",
+      "status": "scheduled",
       "alert_date": "2026-12-02",
       "in_force_from": "2026-12-04T12:00:00+01:00",
       "in_force_to": "2026-12-05T20:00:00+01:00",
@@ -15,7 +15,10 @@
       "type": "Stationnement interdit (C,18 — Parking complet)",
       "action": "Mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
       "map_url": "./?reg=GRE-PARKING-SCHAFFMILL-2026-12-04",
-      "completed": false
+      "completed": false,
+      "test": true,
+      "test_color": "green",
+      "test_green": true
     },
     {
       "code": "GRE-PLACE-DU-MARCHE-6-2026-12-10",
@@ -57,6 +60,8 @@
       "type": "TEST — Stationnement interdit (C,18)",
       "action": "TEST — Exemple fictif : mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
       "map_url": "./?reg=TEST-GRE-2026-12-10",
+      "test": true,
+      "test_color": "green",
       "test_green": true,
       "completed": false
     },
@@ -72,6 +77,8 @@
       "type": "TEST — Stationnement interdit (C,18)",
       "action": "TEST — Exemple fictif : mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
       "map_url": "./?reg=TEST-GRE-2026-12-11",
+      "test": true,
+      "test_color": "green",
       "test_green": true,
       "completed": false
     }

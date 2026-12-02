@@ -1,35 +1,59 @@
-/* État partagé entre Calendrier, Notifications et Recherche.
-   grevenmacher_done_v1, grevenmacher_deleted_v1, grevenmacher_edits_v1.
-   Toute écriture émet grevenmacher:state-changed. */
+/* État partagé entre Carte, Calendrier, Notifications et Recherche.
+   grevenmacher_done_v1, grevenmacher_deleted_v1, grevenmacher_edits_v1,
+   grevenmacher_custom_v1. Toute écriture émet grevenmacher:state-changed.
+   Si localStorage est indisponible, une copie en mémoire prend le relais. */
 (function (global) {
   if (global.GrevenmacherState) return;
 
   var DONE_KEY = "grevenmacher_done_v1";
   var DELETED_KEY = "grevenmacher_deleted_v1";
   var EDITS_KEY = "grevenmacher_edits_v1";
+  var CUSTOM_KEY = "grevenmacher_custom_v1";
+  var memoryJSON = {};
+  var memoryReady = {};
   var editorEl = null;
   var editorCode = "";
+  var editorMode = "edit";
+  var editorDraft = null;
 
   function pad(n) {
     n = String(n);
     return n.length < 2 ? "0" + n : n;
   }
 
-  function readJSON(key) {
+  function cloneData(value) {
     try {
-      var raw = localStorage.getItem(key);
-      if (!raw) return {};
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-      return parsed;
+      return JSON.parse(JSON.stringify(value));
     } catch (err) {
       return {};
     }
   }
 
-  function writeJSON(key, value) {
+  function readJSON(key) {
+    if (memoryReady[key]) return cloneData(memoryJSON[key] || {});
+    var data = {};
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      if (global.localStorage) {
+        var raw = global.localStorage.getItem(key);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) data = parsed;
+        }
+      }
+    } catch (err) {
+      data = {};
+    }
+    memoryJSON[key] = data;
+    memoryReady[key] = true;
+    return cloneData(data);
+  }
+
+  function writeJSON(key, value) {
+    var stored = cloneData(value || {});
+    memoryJSON[key] = stored;
+    memoryReady[key] = true;
+    try {
+      if (global.localStorage) global.localStorage.setItem(key, JSON.stringify(stored));
     } catch (err) {}
   }
 
@@ -99,7 +123,10 @@
   }
 
   function isTestGreen(entry) {
-    return !!(entry && (entry.test_green === true || /^TEST-/i.test(entry.code || "")));
+    if (!entry) return false;
+    if (entry.test === true || entry.test_green === true) return true;
+    if (String(entry.test_color || "").toLowerCase() === "green") return true;
+    return /^TEST-/i.test(entry.code || "");
   }
 
   function getEdit(code) {
@@ -151,6 +178,94 @@
     return signals.join(" · ");
   }
 
+  function signalsForType(type) {
+    var text = String(type || "").toLowerCase();
+    if (text.indexOf("stationnement") !== -1 || text.indexOf("c,18") !== -1 || text.indexOf("parking") !== -1) return ["C,18"];
+    if (text.indexOf("circulation") !== -1) return ["2/2/1"];
+    if (text.indexOf("accès") !== -1 || text.indexOf("acces") !== -1) return ["2/1/1"];
+    if (text.indexOf("route") !== -1 || text.indexOf("barr") !== -1 || text.indexOf("c,2") !== -1) return ["2/3/1"];
+    return [];
+  }
+
+  function alertDateFor(iso) {
+    var ms = Date.parse(iso);
+    if (isNaN(ms)) return "";
+    var parts = berlinParts(ms);
+    var year = Number(parts.year);
+    var month = Number(parts.month);
+    var day = Number(parts.day);
+    var weekday = new Date(Date.UTC(year, month - 1, day, 12)).getUTCDay();
+    var shift = weekday === 1 ? 3 : 2;
+    var alert = new Date(Date.UTC(year, month - 1, day - shift, 12));
+    return alert.getUTCFullYear() + "-" + pad(alert.getUTCMonth() + 1) + "-" + pad(alert.getUTCDate());
+  }
+
+  function uniqueCode() {
+    var parts = berlinParts(Date.now());
+    var stamp = parts.year + pad(parts.month) + pad(parts.day);
+    var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    var custom = readJSON(CUSTOM_KEY);
+    for (var n = 0; n < 8; n++) {
+      var suffix = "";
+      for (var i = 0; i < 4; i++) suffix += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+      var code = "MAN-" + stamp + "-" + suffix;
+      if (!custom[code] && !isDeleted(code)) return code;
+    }
+    return "MAN-" + stamp + "-" + Date.now().toString(36).toUpperCase();
+  }
+
+  function listCustom() {
+    var custom = readJSON(CUSTOM_KEY);
+    var out = [];
+    for (var code in custom) {
+      if (!Object.prototype.hasOwnProperty.call(custom, code)) continue;
+      var entry = custom[code];
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      entry.code = entry.code || code;
+      if (isDeleted(entry.code, entry.deleted)) continue;
+      out.push(applyEntry(entry));
+    }
+    out.sort(function (a, b) {
+      return Date.parse(a.in_force_from) - Date.parse(b.in_force_from);
+    });
+    return out;
+  }
+
+  function createCustom(fields) {
+    fields = fields || {};
+    var title = String(fields.title || "").trim();
+    if (!title) return null;
+    var type = String(fields.type || "Stationnement interdit (C,18)").trim() || "Stationnement interdit (C,18)";
+    var location = String(fields.location || fields.local || "").trim();
+    var fromIso = fields.in_force_from || "";
+    var toIso = fields.in_force_to || "";
+    var lat = Number(fields.lat);
+    var lng = Number(fields.lng);
+    var code = uniqueCode();
+    var entry = {
+      code: code,
+      title: title,
+      location: location,
+      local: location,
+      type: type,
+      action: String(fields.action || "").trim(),
+      in_force_from: fromIso,
+      in_force_to: toIso,
+      alert_date: alertDateFor(fromIso),
+      signals: signalsForType(type),
+      lat: isFinite(lat) ? lat : null,
+      lng: isFinite(lng) ? lng : null,
+      custom: true,
+      completed: false,
+      map_url: "./?reg=" + encodeURIComponent(code)
+    };
+    var all = readJSON(CUSTOM_KEY);
+    all[code] = entry;
+    writeJSON(CUSTOM_KEY, all);
+    emit("created", code);
+    return applyEntry(entry);
+  }
+
   function toggleDone(code, fallback) {
     if (!code) return false;
     var next = !isDone(code, fallback);
@@ -166,6 +281,11 @@
     var map = readJSON(DELETED_KEY);
     map[code] = true;
     writeJSON(DELETED_KEY, map);
+    var custom = readJSON(CUSTOM_KEY);
+    if (Object.prototype.hasOwnProperty.call(custom, code)) {
+      delete custom[code];
+      writeJSON(CUSTOM_KEY, custom);
+    }
     if (editorCode === code) closeEditor();
     emit("deleted", code);
   }
@@ -183,6 +303,27 @@
     if (typeof next.local === "string" && typeof next.location !== "string") next.location = next.local;
     all[code] = next;
     writeJSON(EDITS_KEY, all);
+    var custom = readJSON(CUSTOM_KEY);
+    if (custom[code]) {
+      var cur = custom[code];
+      if (typeof next.title === "string" && next.title.trim()) cur.title = next.title.trim();
+      if (typeof next.location === "string") {
+        cur.location = next.location;
+        cur.local = next.location;
+      }
+      if (typeof next.in_force_from === "string" && next.in_force_from) {
+        cur.in_force_from = next.in_force_from;
+        cur.alert_date = alertDateFor(next.in_force_from);
+      }
+      if (typeof next.in_force_to === "string" && next.in_force_to) cur.in_force_to = next.in_force_to;
+      if (typeof next.type === "string") {
+        cur.type = next.type;
+        cur.signals = signalsForType(next.type);
+      }
+      if (typeof next.action === "string") cur.action = next.action;
+      custom[code] = cur;
+      writeJSON(CUSTOM_KEY, custom);
+    }
     emit("edit", code);
   }
 
@@ -210,12 +351,19 @@
     editBtn.addEventListener("click", function (event) {
       event.stopPropagation();
       event.preventDefault();
-      openEditor(entry);
+      openEditModal(entry);
     });
     var deleteBtn = button("× Supprimer", "delete-btn");
     deleteBtn.addEventListener("click", function (event) {
       event.stopPropagation();
       event.preventDefault();
+      var ok = false;
+      try {
+        ok = global.confirm("Supprimer cette entrée ?");
+      } catch (err) {
+        ok = false;
+      }
+      if (!ok) return;
       deleteEntry(entry.code);
     });
     wrap.appendChild(doneBtn);
@@ -226,7 +374,40 @@
 
   function closeEditor() {
     editorCode = "";
+    editorMode = "edit";
+    editorDraft = null;
     if (editorEl) editorEl.hidden = true;
+  }
+
+  function setFieldMode(isCreate) {
+    var typeInput = document.getElementById("editor-type");
+    var typeSelect = document.getElementById("editor-type-select");
+    if (typeInput) typeInput.classList.toggle("is-hidden", isCreate);
+    if (typeSelect) typeSelect.classList.toggle("is-hidden", !isCreate);
+    var titleLabel = document.getElementById("editor-title-label");
+    var locationLabel = document.getElementById("editor-location-label");
+    var typeLabel = document.getElementById("editor-type-label");
+    var fromLabel = document.getElementById("editor-from-label");
+    var toLabel = document.getElementById("editor-to-label");
+    var actionLabel = document.getElementById("editor-action-label");
+    if (titleLabel) titleLabel.textContent = isCreate ? "Titre / description" : "Titre";
+    if (locationLabel) locationLabel.textContent = isCreate ? "Lieu / rue" : "Lieu";
+    if (typeLabel) typeLabel.textContent = isCreate ? "Type" : "Type / signal";
+    if (fromLabel) fromLabel.textContent = isCreate ? "Date / heure de début" : "Début";
+    if (toLabel) toLabel.textContent = isCreate ? "Date / heure de fin" : "Fin";
+    if (actionLabel) actionLabel.textContent = isCreate ? "Note / action" : "Action requise";
+  }
+
+  function defaultInputs() {
+    var parts = berlinParts(Date.now());
+    var from = parts.year + "-" + pad(parts.month) + "-" + pad(parts.day) + "T" + pad(parts.hour) + ":" + pad(parts.minute);
+    var to = parts.year + "-" + pad(parts.month) + "-" + pad(parts.day) + "T23:59";
+    if (from >= to) {
+      var iso = inputToIso(from);
+      var next = berlinParts(Date.parse(iso) + 24 * 60 * 60 * 1000);
+      to = next.year + "-" + pad(next.month) + "-" + pad(next.day) + "T23:59";
+    }
+    return { from: from, to: to };
   }
 
   function ensureEditor() {
@@ -236,15 +417,23 @@
     editorEl.hidden = true;
     editorEl.innerHTML = ''
       + '<form class="editor-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-heading">'
-      + '<p class="editor-kicker">FR Modifier · PT Modificar · DE Bearbeiten · LB Änneren</p>'
+      + '<p class="editor-kicker" id="editor-kicker">FR Modifier · PT Modificar · DE Bearbeiten · LB Änneren</p>'
       + '<h2 id="editor-heading">Modifier</h2>'
       + '<p class="editor-code" id="editor-code"></p>'
-      + '<label>Titre<input id="editor-title-input" type="text" maxlength="240" autocomplete="off" required></label>'
-      + '<label>Lieu<input id="editor-location" type="text" maxlength="240" autocomplete="off"></label>'
-      + '<label>Début<input id="editor-from" type="datetime-local" required></label>'
-      + '<label>Fin<input id="editor-to" type="datetime-local" required></label>'
-      + '<label>Type / signal<input id="editor-type" type="text" maxlength="180" autocomplete="off"></label>'
-      + '<label>Action requise<textarea id="editor-action" rows="3" maxlength="400"></textarea></label>'
+      + '<p class="editor-coords" id="editor-coords" hidden></p>'
+      + '<label><span id="editor-title-label">Titre</span><input id="editor-title-input" type="text" maxlength="240" autocomplete="off" required></label>'
+      + '<label><span id="editor-location-label">Lieu</span><input id="editor-location" type="text" maxlength="240" autocomplete="off"></label>'
+      + '<label><span id="editor-type-label">Type / signal</span>'
+      + '<input id="editor-type" type="text" maxlength="180" autocomplete="off">'
+      + '<select id="editor-type-select" class="is-hidden">'
+      + '<option>Stationnement interdit (C,18)</option>'
+      + '<option>Route barrée (C,2)</option>'
+      + '<option>Circulation interdite</option>'
+      + '<option>Autre</option>'
+      + '</select></label>'
+      + '<label><span id="editor-from-label">Début</span><input id="editor-from" type="datetime-local" required></label>'
+      + '<label><span id="editor-to-label">Fin</span><input id="editor-to" type="datetime-local" required></label>'
+      + '<label><span id="editor-action-label">Action requise</span><textarea id="editor-action" rows="3" maxlength="400"></textarea></label>'
       + '<p class="editor-error" id="editor-error" role="alert"></p>'
       + '<div class="editor-actions"><button type="submit">Enregistrer</button><button type="button" id="editor-cancel">Annuler</button></div>'
       + '<p class="editor-langs">FR Enregistrer · PT Guardar · DE Speichern · LB Späicheren</p>'
@@ -264,6 +453,9 @@
       var fromIso = inputToIso(document.getElementById("editor-from").value);
       var toIso = inputToIso(document.getElementById("editor-to").value);
       var error = document.getElementById("editor-error");
+      var typeValue = editorMode === "create"
+        ? document.getElementById("editor-type-select").value
+        : document.getElementById("editor-type").value.trim();
       if (!title) {
         error.textContent = "Indiquez un titre.";
         return;
@@ -277,33 +469,97 @@
         return;
       }
       error.textContent = "";
+      var mode = editorMode;
       var code = editorCode;
+      var draft = editorDraft;
       closeEditor();
+      if (mode === "create") {
+        createCustom({
+          title: title,
+          location: location,
+          local: location,
+          in_force_from: fromIso,
+          in_force_to: toIso,
+          type: typeValue,
+          action: document.getElementById("editor-action").value.trim(),
+          lat: draft && draft.lat,
+          lng: draft && draft.lng
+        });
+        return;
+      }
       saveEdit(code, {
         title: title,
         location: location,
         local: location,
         in_force_from: fromIso,
         in_force_to: toIso,
-        type: document.getElementById("editor-type").value.trim(),
+        type: typeValue,
         action: document.getElementById("editor-action").value.trim()
       });
     });
     return editorEl;
   }
 
+  function showCoords(lat, lng) {
+    var coords = document.getElementById("editor-coords");
+    if (!coords) return;
+    var latN = Number(lat);
+    var lngN = Number(lng);
+    if (!isFinite(latN) || !isFinite(lngN)) {
+      coords.hidden = true;
+      coords.textContent = "";
+      return;
+    }
+    coords.hidden = false;
+    coords.textContent = "Position : " + latN.toFixed(5) + ", " + lngN.toFixed(5);
+  }
+
   function openEditor(entry) {
     if (!entry || !entry.code) return;
     entry = applyEntry(entry);
+    editorMode = "edit";
     editorCode = entry.code;
+    editorDraft = { lat: entry.lat, lng: entry.lng };
     ensureEditor();
-    document.getElementById("editor-code").textContent = entry.code;
+    document.getElementById("editor-kicker").textContent = "FR Modifier · PT Modificar · DE Bearbeiten · LB Änneren";
+    document.getElementById("editor-heading").textContent = "Modifier";
+    var codeEl = document.getElementById("editor-code");
+    codeEl.hidden = false;
+    codeEl.textContent = entry.code;
+    showCoords(entry.lat, entry.lng);
+    setFieldMode(false);
     document.getElementById("editor-title-input").value = entry.title || "";
     document.getElementById("editor-location").value = suggestLocation(entry);
     document.getElementById("editor-from").value = isoToInput(entry.in_force_from);
     document.getElementById("editor-to").value = isoToInput(entry.in_force_to);
     document.getElementById("editor-type").value = suggestType(entry);
     document.getElementById("editor-action").value = entry.action || "";
+    document.getElementById("editor-error").textContent = "";
+    editorEl.hidden = false;
+    var titleInput = document.getElementById("editor-title-input");
+    if (titleInput) titleInput.focus();
+  }
+
+  function openCreate(seed) {
+    seed = seed || {};
+    editorMode = "create";
+    editorCode = "";
+    editorDraft = { lat: seed.lat, lng: seed.lng };
+    ensureEditor();
+    document.getElementById("editor-kicker").textContent = "FR Nouveau · PT Novo · DE Neu · LB Neit";
+    document.getElementById("editor-heading").textContent = "Nouveau règlement";
+    var codeEl = document.getElementById("editor-code");
+    codeEl.hidden = true;
+    codeEl.textContent = "";
+    showCoords(seed.lat, seed.lng);
+    setFieldMode(true);
+    var range = defaultInputs();
+    document.getElementById("editor-title-input").value = "";
+    document.getElementById("editor-location").value = "";
+    document.getElementById("editor-type-select").selectedIndex = 0;
+    document.getElementById("editor-from").value = range.from;
+    document.getElementById("editor-to").value = range.to;
+    document.getElementById("editor-action").value = "";
     document.getElementById("editor-error").textContent = "";
     editorEl.hidden = false;
     var titleInput = document.getElementById("editor-title-input");
@@ -327,6 +583,12 @@
     deleteEntry: deleteEntry,
     saveEdit: saveEdit,
     openEditor: openEditor,
+    openEditModal: openEditor,
+    openCreate: openCreate,
+    createCustom: createCustom,
+    listCustom: listCustom,
+    alertDateFor: alertDateFor,
+    signalsForType: signalsForType,
     buildActions: buildActions,
     suggestType: suggestType,
     suggestLocation: suggestLocation,
@@ -345,7 +607,8 @@
   var STATUS = {
     active: { fr: "Active", pt: "Ativa", de: "Aktiv", lb: "Aktiv", cls: "is-active" },
     scheduled: { fr: "Programmée", pt: "Programada", de: "Geplant", lb: "Programmért", cls: "is-scheduled" },
-    done: { fr: "Terminée", pt: "Terminada", de: "Beendet", lb: "Fäerdeg", cls: "is-done" }
+    done: { fr: "Terminée", pt: "Terminada", de: "Beendet", lb: "Fäerdeg", cls: "is-done" },
+    test: { fr: "Test", pt: "Teste", de: "Test", lb: "Test", cls: "is-test" }
   };
   var ICONS = {
     "C,18": "icons/sign_c18_stationnement_interdit.png",
@@ -433,6 +696,7 @@
   }
 
   function liveStatus(item) {
+    if (State.isTestGreen(item)) return "test";
     if (State.isDone(item.code, item.completed)) return "done";
     var today = todayKey();
     var endMs = Date.parse(item.in_force_to);
@@ -481,7 +745,17 @@
   }
 
   function materialize() {
-    items = (rawItems || []).map(function (raw) {
+    var merged = (rawItems || []).slice();
+    var seen = {};
+    merged.forEach(function (item) { if (item && item.code) seen[item.code] = true; });
+    if (State.listCustom) {
+      State.listCustom().forEach(function (entry) {
+        if (!entry || !entry.code || seen[entry.code]) return;
+        merged.push(entry);
+        seen[entry.code] = true;
+      });
+    }
+    items = merged.map(function (raw) {
       return State.applyEntry(raw);
     }).filter(function (item) {
       return !State.isDeleted(item.code, item.deleted);

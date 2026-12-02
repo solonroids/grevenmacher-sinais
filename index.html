@@ -298,7 +298,7 @@
       background: #fffaf6;
       color: #1c1916;
       box-shadow: 0 8px 24px rgba(28, 25, 22, 0.28);
-      max-height: min(26dvh, 190px);
+      max-height: min(70dvh, 480px);
       overflow: auto;
       -webkit-overflow-scrolling: touch;
       line-height: 1.4;
@@ -327,6 +327,57 @@
       right: 2px;
       top: 2px;
     }
+    .sign-popup .popup-live strong {
+      display: block;
+      margin: 0 28px 0 0;
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    .sign-popup .popup-live p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+    .sign-popup .popup-desc { margin-top: 8px; }
+    .sign-popup .popup-desc summary {
+      min-height: 44px;
+      padding: 8px 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .draft-pin {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 2px solid #fffaf6;
+      border-radius: 50% 50% 50% 0;
+      background: #8b1e3f;
+      box-shadow: 0 2px 8px rgba(28, 25, 22, 0.35);
+      transform: rotate(-45deg);
+      cursor: pointer;
+    }
+    .draft-pin span {
+      display: block;
+      transform: rotate(45deg);
+      color: #fffaf6;
+      font: 800 18px/30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .draft-popup p {
+      margin: 0 28px 8px 0;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .draft-actions { display: flex; gap: 8px; }
+    .draft-actions button {
+      flex: 1 1 0;
+      min-height: 44px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .draft-add { border: 0; background: #8b1e3f; color: #fffaf6; }
+    .draft-cancel { border: 1px solid #8b1e3f; background: #fffaf6; color: #8b1e3f; }
     .sign-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
     .sign-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
     .sign-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
@@ -368,8 +419,8 @@
     }
   </style>
   <link rel="stylesheet" href="tabs-shell.css">
-  <link rel="stylesheet" href="calendrier-view.css">
-  <link rel="stylesheet" href="notifications-view.css">
+  <link rel="stylesheet" href="calendrier-view.css?v=20261202-3">
+  <link rel="stylesheet" href="notifications-view.css?v=20261202-3">
 </head>
 <body class="is-carte">
   <div class="app-shell" id="app-shell">
@@ -426,7 +477,7 @@
       <a id="btn-download" href="latest.kmz" download="GRE-PLACE-DU-MARCHE-6-2026-12-10.kmz">Télécharger le KMZ</a>
       <button type="button" id="btn-fit">Recentrer la carte</button>
     </div>
-    <p class="hint" id="hint">La même adresse permanente est mise à jour à chaque nouveau règlement. <code>latest.kmz</code> et <code>latest.kml</code> fonctionnent dans Google Earth et dans Google My Maps.</p>
+    <p class="hint" id="hint">La même adresse permanente est mise à jour à chaque nouveau règlement. <code>latest.kmz</code> et <code>latest.kml</code> fonctionnent dans Google Earth et dans Google My Maps. Touchez un point vide de la carte, puis Ajouter, pour créer un règlement.</p>
     <details id="articles">
       <summary>Articles de ce règlement</summary>
       <ul id="folder-list"></ul>
@@ -446,6 +497,9 @@
       var catalog = null;
       var current = null;
       var markers = [];
+      var customMarkers = [];
+      var draftMarker = null;
+      var draftKeep = false;
       var fullBounds = null;
       var pendingBounds = null;
       var mapReady = false;
@@ -660,7 +714,7 @@
           else rows.push({ src: src, label: props.signal || "", caption: "", square: true });
         });
         if (!rows.length) {
-          var signals = reg && reg.signals && reg.signals.length ? reg.signals : ["2/1/1", "2/2/1", "2/3/1"];
+          var signals = reg && reg.signals && reg.signals.length ? reg.signals : (reg && reg.custom ? [] : ["2/1/1", "2/2/1", "2/3/1"]);
           signals.forEach(function (code) {
             var item = LEGENDS[code];
             if (!item) return;
@@ -779,6 +833,218 @@
         markers = [];
       }
 
+      function clearCustomMarkers() {
+        customMarkers.forEach(function (marker) { marker.remove(); });
+        customMarkers = [];
+      }
+
+      function stateApi() {
+        return window.GrevenmacherState || null;
+      }
+
+      function regulationEntry(reg) {
+        var State = stateApi();
+        if (!reg) return reg;
+        return State ? State.applyEntry(reg) : reg;
+      }
+
+      function iconForEntry(entry) {
+        var signals = (entry && entry.signals) || [];
+        var blob = String((entry && (entry.type || entry.title)) || "").toLowerCase();
+        if (signals.indexOf("feux") !== -1 || blob.indexOf("feux") !== -1) return "icons/sign_2_2_1_circulation_interdite.png";
+        if (signals.indexOf("C,18") !== -1 && blob.indexOf("parking complet") !== -1) return "icons/sign_parking_complet.png";
+        if (signals.indexOf("C,18") !== -1) return "icons/sign_c18_stationnement_interdit.png";
+        if (signals.indexOf("2/3/1") !== -1) return "icons/sign_2_3_1_route_barree.png";
+        if (signals.indexOf("2/2/1") !== -1) return "icons/sign_2_2_1_circulation_interdite.png";
+        if (signals.indexOf("2/1/1") !== -1) return "icons/sign_2_1_1_acces_interdit.png";
+        return "icons/sign_c18_stationnement_interdit.png";
+      }
+
+      function shortWhen(iso) {
+        var ms = Date.parse(iso);
+        if (!iso || isNaN(ms)) return "";
+        try {
+          return new Intl.DateTimeFormat("fr-FR", {
+            timeZone: "Europe/Berlin",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+          }).format(new Date(ms));
+        } catch (err) {
+          return String(iso);
+        }
+      }
+
+      function buildPopup(reg, descriptionHtml) {
+        var State = stateApi();
+        var entry = regulationEntry(reg) || reg || {};
+        var wrap = document.createElement("div");
+        wrap.className = "popup-live";
+        var title = document.createElement("strong");
+        title.textContent = entry.title || entry.code || "Règlement";
+        wrap.appendChild(title);
+        var loc = entry.location || entry.local || "";
+        if (loc) {
+          var place = document.createElement("p");
+          place.textContent = loc;
+          wrap.appendChild(place);
+        }
+        if (entry.in_force_from || entry.in_force_to) {
+          var when = document.createElement("p");
+          when.textContent = "Début : " + shortWhen(entry.in_force_from) + " · Fin : " + shortWhen(entry.in_force_to);
+          wrap.appendChild(when);
+        }
+        if (entry.type) {
+          var type = document.createElement("p");
+          type.textContent = entry.type;
+          wrap.appendChild(type);
+        }
+        if (entry.action) {
+          var action = document.createElement("p");
+          action.textContent = entry.action;
+          wrap.appendChild(action);
+        }
+        if (descriptionHtml) {
+          var details = document.createElement("details");
+          details.className = "popup-desc";
+          var summary = document.createElement("summary");
+          summary.textContent = "Description du panneau";
+          var desc = document.createElement("div");
+          desc.innerHTML = descriptionHtml;
+          details.appendChild(summary);
+          details.appendChild(desc);
+          wrap.appendChild(details);
+        }
+        if (State && entry.code) wrap.appendChild(State.buildActions(entry));
+        return wrap;
+      }
+
+      function makePopup(reg, descriptionHtml, offset) {
+        var popup = new maplibregl.Popup({
+          maxWidth: "440px",
+          className: "sign-popup",
+          offset: offset || 24,
+          focusAfterOpen: false,
+          closeOnClick: false
+        }).setDOMContent(buildPopup(reg, descriptionHtml || ""));
+        popup.on("open", function () {
+          window.requestAnimationFrame(function () { keepPopupInView(popup); });
+        });
+        return popup;
+      }
+
+      function visibleCatalog() {
+        var State = stateApi();
+        var list = ((catalog && catalog.regulations) || []).filter(function (reg) {
+          return !State || !State.isDeleted(reg.code, reg.deleted);
+        });
+        if (State && State.listCustom) {
+          State.listCustom().forEach(function (entry) {
+            var found = false;
+            for (var i = 0; i < list.length; i++) {
+              if (list[i].code === entry.code) found = true;
+            }
+            if (!found) list.push(entry);
+          });
+        }
+        if (State && State.applyEntry) {
+          list = list.map(function (reg) { return State.applyEntry(reg); });
+        }
+        return list;
+      }
+
+      function findVisible(code) {
+        var list = visibleCatalog();
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].code === code) return list[i];
+        }
+        return null;
+      }
+
+      function fillSelect(preferred) {
+        var regs = visibleCatalog();
+        var currentValue = preferred || selectEl.value;
+        selectEl.replaceChildren();
+        regs.forEach(function (reg) {
+          var option = document.createElement("option");
+          var label = reg.code;
+          if (catalog && reg.code === catalog.latest_code) label += " (actuel)";
+          if (reg.custom) label += " (manuel)";
+          var loc = reg.local || reg.location;
+          if (loc) label += " — " + loc;
+          option.value = reg.code;
+          option.textContent = label;
+          selectEl.appendChild(option);
+        });
+        if (currentValue && regs.some(function (item) { return item.code === currentValue; })) {
+          selectEl.value = currentValue;
+        } else if (regs[0]) {
+          selectEl.value = regs[0].code;
+        }
+        return selectEl.value;
+      }
+
+      function refreshOpenPopups(entry) {
+        markers.concat(customMarkers).forEach(function (marker) {
+          if (entry && marker._entryCode && marker._entryCode !== entry.code) return;
+          var popup = marker.getPopup && marker.getPopup();
+          if (!popup) return;
+          var source = entry || findVisible(marker._entryCode) || current;
+          if (!source) return;
+          popup.setDOMContent(buildPopup(source, marker._description || ""));
+        });
+      }
+
+      function renderCustomMarkers() {
+        clearCustomMarkers();
+        var State = stateApi();
+        if (!State || !State.listCustom) return;
+        State.listCustom().forEach(function (entry) {
+          var lat = Number(entry.lat);
+          var lng = Number(entry.lng);
+          if (!isFinite(lat) || !isFinite(lng)) return;
+          var el = document.createElement("img");
+          el.className = "sign-marker";
+          el.src = iconForEntry(entry);
+          el.alt = entry.title || "Règlement";
+          el.width = 34;
+          el.height = 34;
+          el.draggable = false;
+          el.tabIndex = 0;
+          el.style.width = "34px";
+          el.style.height = "34px";
+          el.dataset.custom = "1";
+          var popup = makePopup(entry, "", 34);
+          var marker = new maplibregl.Marker({
+            element: el,
+            anchor: "bottom"
+          }).setLngLat([lng, lat]).setPopup(popup).addTo(map);
+          marker._entryCode = entry.code;
+          marker._description = "";
+          el.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              marker.togglePopup();
+            }
+          });
+          el.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            marker.togglePopup();
+          });
+          customMarkers.push(marker);
+        });
+      }
+
+      function closeOpenPopups() {
+        markers.concat(customMarkers).forEach(function (marker) {
+          var popup = marker.getPopup && marker.getPopup();
+          if (popup && popup.isOpen()) popup.remove();
+        });
+      }
+
       function renderFolders(reg) {
         folderList.replaceChildren();
         (reg.folders || []).forEach(function (name) {
@@ -848,16 +1114,13 @@
           el.dataset.kind = props.kind || "";
           el.dataset.signal = props.signal || "";
           el.dataset.article = markerArticle(props);
-
-          var popup = new maplibregl.Popup({
-            maxWidth: "440px",
-            className: "sign-popup",
-            offset: size[1],
-            focusAfterOpen: false
-          }).setHTML(props.description || "");
-          popup.on("open", function () {
-            window.requestAnimationFrame(function () { keepPopupInView(popup); });
+          el.addEventListener("click", function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            marker.togglePopup();
           });
+
+          var popup = makePopup(current, props.description || "", size[1]);
 
           var marker = new maplibregl.Marker({
             element: el,
@@ -867,6 +1130,8 @@
 
           marker.featureFolder = props.folder || "";
           marker.articleKey = markerArticle(props);
+          marker._entryCode = current && current.code;
+          marker._description = props.description || "";
           el.addEventListener("keydown", function (event) {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
@@ -877,14 +1142,39 @@
         });
 
         fullBounds = collectBounds(markers);
+        renderCustomMarkers();
         setStatus("");
         requestFit(fullBounds);
       }
 
+      function showManual(reg) {
+        var entry = regulationEntry(reg);
+        current = entry;
+        document.title = PAGE_TITLE;
+        titleEl.textContent = entry.title || entry.code || "Signalisation routière";
+        if (catalog) kickerEl.textContent = (catalog.municipality || "Grevenmacher") + (catalog.country ? " · " + catalog.country : "");
+        metaEl.textContent = [entry.location || entry.local, entry.type || entry.in_force_text].filter(Boolean).join(" · ");
+        renderLegend(entry, { features: [] });
+        renderFolders(entry);
+        clearMarkers();
+        renderCustomMarkers();
+        var lat = Number(entry.lat);
+        var lng = Number(entry.lng);
+        if (isFinite(lat) && isFinite(lng)) {
+          fullBounds = new maplibregl.LngLatBounds([lng, lat], [lng, lat]);
+          requestFit(fullBounds);
+        }
+        setStatus("");
+      }
+
       function loadRegulation(code) {
-        var reg = (catalog.regulations || []).find(function (item) { return item.code === code; });
+        var reg = findVisible(code);
         if (!reg) {
           setStatus("Règlement introuvable.", true);
+          return;
+        }
+        if (reg.custom || !reg.geojson) {
+          showManual(reg);
           return;
         }
         setStatus("Chargement du règlement…");
@@ -893,7 +1183,7 @@
             if (!response.ok) throw new Error("HTTP " + response.status);
             return response.json();
           })
-          .then(function (collection) { showRegulation(reg, collection); })
+          .then(function (collection) { showRegulation(regulationEntry(reg), collection); })
           .catch(function () { setStatus("Erreur lors du chargement du règlement.", true); });
       }
 
@@ -942,6 +1232,138 @@
       window.addEventListener("resize", function () { map.resize(); });
       selectEl.addEventListener("change", function () { loadRegulation(selectEl.value); });
 
+      function removeDraftPin() {
+        var marker = draftMarker;
+        draftMarker = null;
+        draftKeep = false;
+        if (marker) marker.remove();
+      }
+
+      function dropDraftPin(lngLat) {
+        removeDraftPin();
+        var el = document.createElement("button");
+        el.type = "button";
+        el.className = "draft-pin";
+        el.setAttribute("aria-label", "Point temporaire");
+        var plus = document.createElement("span");
+        plus.textContent = "+";
+        el.appendChild(plus);
+        var body = document.createElement("div");
+        body.className = "draft-popup";
+        var label = document.createElement("p");
+        label.textContent = "+ Ajouter un règlement";
+        var actions = document.createElement("div");
+        actions.className = "draft-actions";
+        var addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "draft-add";
+        addBtn.textContent = "Ajouter";
+        var cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "draft-cancel";
+        cancelBtn.textContent = "Annuler";
+        actions.appendChild(addBtn);
+        actions.appendChild(cancelBtn);
+        body.appendChild(label);
+        body.appendChild(actions);
+        var popup = new maplibregl.Popup({
+          closeButton: true,
+          closeOnClick: false,
+          className: "sign-popup draft-sign-popup",
+          offset: 16,
+          focusAfterOpen: false,
+          maxWidth: "280px"
+        }).setDOMContent(body);
+        var marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat([lngLat.lng, lngLat.lat])
+          .setPopup(popup)
+          .addTo(map);
+        draftMarker = marker;
+        el.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          marker.togglePopup();
+        });
+        addBtn.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          draftKeep = true;
+          popup.remove();
+          if (window.GrevenmacherState && window.GrevenmacherState.openCreate) {
+            window.GrevenmacherState.openCreate({ lat: lngLat.lat, lng: lngLat.lng });
+          }
+        });
+        cancelBtn.addEventListener("click", function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          removeDraftPin();
+        });
+        popup.on("close", function () {
+          if (draftKeep) {
+            draftKeep = false;
+            return;
+          }
+          if (draftMarker === marker) removeDraftPin();
+        });
+        marker.togglePopup();
+      }
+
+      map.on("click", function (event) {
+        var State = stateApi();
+        if (!State || !State.openCreate) return;
+        var editor = document.getElementById("entry-editor");
+        if (editor && !editor.hidden) return;
+        var target = event.originalEvent && event.originalEvent.target;
+        if (target && target.closest && target.closest(".maplibregl-marker, .maplibregl-popup, .maplibregl-ctrl, .sign-marker, .draft-pin")) return;
+        var popupOpen = false;
+        markers.concat(customMarkers).forEach(function (marker) {
+          var popup = marker.getPopup && marker.getPopup();
+          if (popup && popup.isOpen()) popupOpen = true;
+        });
+        if (popupOpen) {
+          closeOpenPopups();
+          return;
+        }
+        dropDraftPin(event.lngLat);
+      });
+
+      window.addEventListener("grevenmacher:state-changed", function (event) {
+        var detail = (event && event.detail) || {};
+        var code = detail.code || "";
+        var keep = current && current.code;
+        if (detail.kind === "created") removeDraftPin();
+        fillSelect(keep);
+        if (detail.kind === "deleted" && keep && keep === code) {
+          renderCustomMarkers();
+          var next = selectEl.value;
+          if (next && next !== code) loadRegulation(next);
+          else {
+            clearMarkers();
+            clearCustomMarkers();
+            current = null;
+            titleEl.textContent = "Signalisation routière";
+            metaEl.textContent = "";
+            setStatus("Aucun règlement.");
+          }
+          return;
+        }
+        if (detail.kind === "edit" && keep && keep === code) {
+          var updated = findVisible(code);
+          if (updated && (updated.custom || !updated.geojson)) {
+            showManual(updated);
+            return;
+          }
+          if (updated) {
+            var entry = regulationEntry(updated);
+            current = entry;
+            titleEl.textContent = entry.title || updated.title || "";
+            metaEl.textContent = [entry.local || entry.location || updated.local, updated.in_force_text || entry.type].filter(Boolean).join(" · ");
+            refreshOpenPopups(entry);
+          }
+        }
+        renderCustomMarkers();
+      });
+
       fetch(fresh("regulations.json"), { cache: "no-store" })
         .then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
@@ -949,32 +1371,25 @@
         })
         .then(function (data) {
           catalog = data;
-          var regs = data.regulations || [];
+          var regs = visibleCatalog();
           if (!regs.length) {
+            renderCustomMarkers();
             setStatus("Aucun règlement dans l'index.", true);
             return;
           }
-          regs.forEach(function (reg) {
-            var option = document.createElement("option");
-            var label = reg.code;
-            if (reg.code === data.latest_code) label += " (actuel)";
-            if (reg.local) label += " — " + reg.local;
-            option.value = reg.code;
-            option.textContent = label;
-            selectEl.appendChild(option);
-          });
           var requested = new URLSearchParams(window.location.search).get("reg");
           var initial = data.latest_code || (regs[0] && regs[0].code);
           if (requested && regs.some(function (item) { return item.code === requested; })) initial = requested;
-          if (initial) selectEl.value = initial;
+          if (!regs.some(function (item) { return item.code === initial; })) initial = regs[0].code;
+          fillSelect(initial);
           loadRegulation(selectEl.value);
         })
         .catch(function () { setStatus("Erreur lors du chargement de l'index.", true); });
     })();
   </script>
   <script src="tabs-shell.js"></script>
-  <script src="calendrier-view.js"></script>
-  <script src="notifications-view.js"></script>
-  <script src="search-view.js"></script>
+  <script src="calendrier-view.js?v=20261202-3"></script>
+  <script src="notifications-view.js?v=20261202-3"></script>
+  <script src="search-view.js?v=20261202-3"></script>
 </body>
 </html>
