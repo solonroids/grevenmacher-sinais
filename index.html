@@ -103,6 +103,10 @@
       background: #fff;
       border-radius: 6px;
     }
+    .legend img.is-square {
+      width: 32px;
+      height: 32px;
+    }
     .legend figcaption {
       font-size: 14px;
     }
@@ -350,13 +354,13 @@
   <div class="tools">
     <div class="legend" id="legend">
       <figure>
-        <img src="icons/sign_parking_complet.png" width="32" height="36" alt="">
-        <figcaption><strong>C,18</strong> Parking complet</figcaption>
+        <img class="is-square" src="icons/sign_c18_stationnement_interdit.png" width="32" height="32" alt="">
+        <figcaption><strong>C,18</strong> Stationnement interdit</figcaption>
       </figure>
     </div>
     <div class="actions">
       <button type="button" id="btn-copy">Copier le lien KML</button>
-      <a id="btn-download" href="latest.kmz" download="GRE-PARKING-SCHAFFMILL-2026-12-04.kmz">Télécharger le KMZ</a>
+      <a id="btn-download" href="latest.kmz" download="GRE-PLACE-DU-MARCHE-6-2026-12-10.kmz">Télécharger le KMZ</a>
       <button type="button" id="btn-fit">Recentrer la carte</button>
     </div>
     <p class="hint" id="hint">La même adresse permanente est mise à jour à chaque nouveau règlement. <code>latest.kmz</code> et <code>latest.kml</code> fonctionnent dans Google Earth et dans Google My Maps.</p>
@@ -503,40 +507,76 @@
       }
 
       var LEGENDS = {
-        "C,18": ["icons/sign_parking_complet.png", "C,18", "Parking complet"],
+        "C,18": ["icons/sign_c18_stationnement_interdit.png", "C,18", "Stationnement interdit"],
         "2/1/1": ["icons/sign_2_1_1_acces_interdit.png", "2/1/1", "Accès interdit"],
         "2/2/1": ["icons/sign_2_2_1_circulation_interdite.png", "2/2/1", "Circulation interdite"],
         "2/3/1": ["icons/sign_2_3_1_route_barree.png", "2/3/1", "Route barrée"]
       };
 
+      var ICON_CAPTIONS = {
+        "sign_c18_stationnement_interdit.png": ["C,18", "Stationnement interdit", true],
+        "sign_parking_complet.png": ["C,18", "Parking complet", false],
+        "sign_2_1_1_acces_interdit.png": ["2/1/1", "Accès interdit", true],
+        "sign_2_2_1_circulation_interdite.png": ["2/2/1", "Circulation interdite", true],
+        "sign_2_3_1_route_barree.png": ["2/3/1", "Route barrée", false]
+      };
+
+      function iconFile(src) {
+        var parts = String(src || "").split("/");
+        return parts[parts.length - 1];
+      }
+
       function iconSize(props) {
         if (props.kind === "edificio") return [26, 26];
-        var signal = String(props.signal || "");
-        var icon = String(props.icon || "");
-        if (signal === "2/3/1" || signal === "C,18" || /(?:route_barree|parking_complet)\.png$/.test(icon)) {
-          return [34, 46];
-        }
+        var known = ICON_CAPTIONS[iconFile(props.icon)];
+        if (known) return known[2] ? [34, 34] : [34, 46];
+        if (String(props.signal || "") === "2/3/1") return [34, 46];
         return [34, 34];
       }
 
-      function renderLegend(reg) {
+      function renderLegend(reg, collection) {
         var legend = document.getElementById("legend");
-        var signals = reg && reg.signals && reg.signals.length ? reg.signals : ["2/1/1", "2/2/1", "2/3/1"];
         legend.replaceChildren();
-        signals.forEach(function (code) {
-          var item = LEGENDS[code];
-          if (!item) return;
+        var rows = [];
+        var seen = {};
+        var features = (collection && collection.features) || [];
+        features.forEach(function (feature) {
+          var props = feature.properties || {};
+          if (props.kind === "edificio") return;
+          var src = props.icon || "";
+          if (!src || seen[src]) return;
+          seen[src] = true;
+          var known = ICON_CAPTIONS[iconFile(src)];
+          if (known) rows.push({ src: src, label: known[0], caption: known[1], square: known[2] });
+          else rows.push({ src: src, label: props.signal || "", caption: "", square: true });
+        });
+        if (!rows.length) {
+          var signals = reg && reg.signals && reg.signals.length ? reg.signals : ["2/1/1", "2/2/1", "2/3/1"];
+          signals.forEach(function (code) {
+            var item = LEGENDS[code];
+            if (!item) return;
+            var known = ICON_CAPTIONS[iconFile(item[0])];
+            rows.push({
+              src: item[0],
+              label: item[1],
+              caption: item[2],
+              square: known ? known[2] : code !== "2/3/1"
+            });
+          });
+        }
+        rows.forEach(function (row) {
           var figure = document.createElement("figure");
           var img = document.createElement("img");
-          img.src = item[0];
+          img.src = row.src;
           img.width = 32;
-          img.height = 36;
+          img.height = row.square ? 32 : 36;
+          if (row.square) img.className = "is-square";
           img.alt = "";
           var caption = document.createElement("figcaption");
           var strong = document.createElement("strong");
-          strong.textContent = item[1];
+          strong.textContent = row.label;
           caption.appendChild(strong);
-          caption.appendChild(document.createTextNode(" " + item[2]));
+          caption.appendChild(document.createTextNode(" " + row.caption));
           figure.appendChild(img);
           figure.appendChild(caption);
           legend.appendChild(figure);
@@ -662,7 +702,7 @@
         metaEl.textContent = [reg.local, reg.in_force_text].filter(Boolean).join(" · ");
         downloadEl.setAttribute("href", "latest.kmz");
         downloadEl.setAttribute("download", ((catalog && catalog.latest_code) || reg.code || "latest") + ".kmz");
-        renderLegend(reg);
+        renderLegend(reg, collection);
         renderFolders(reg);
         clearMarkers();
 

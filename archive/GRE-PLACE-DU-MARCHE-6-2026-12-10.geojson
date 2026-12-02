@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          6.4424065,
+          49.6792610
+        ]
+      },
+      "properties": {
+        "signal": "C,18",
+        "kind": "sinal",
+        "icon": "icons/sign_c18_stationnement_interdit.png",
+        "article": "166",
+        "folder": "Place du Marché — Stationnement interdit (C,18)",
+        "description": "<table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"420\" style=\"font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1c1916;\">\n  <tr>\n    <td width=\"84\" valign=\"top\" style=\"padding:0 12px 8px 0;\"><img src=\"icons/sign_c18_stationnement_interdit.png\" width=\"72\" height=\"72\" alt=\"C,18\" style=\"display:block;border:0;\" /></td>\n    <td valign=\"middle\">\n      <div style=\"font-size:20px;font-weight:bold;color:#8b1e3f;letter-spacing:0.02em;\">C,18</div>\n      <div style=\"font-size:13px;color:#5c564e;padding-top:2px;\">Code de la route&nbsp;: C,18</div>\n      <div style=\"font-size:13px;padding-top:2px;\"><b>Stationnement interdit</b></div>\n    </td>\n  </tr>\n  <tr><td colspan=\"2\" style=\"padding-top:2px;line-height:1.45;\">\n    <b>Règlement :</b> GRE-PLACE-DU-MARCHE-6-2026-12-10<br/>\n    <b>En vigueur :</b> du jeudi 10 décembre 2026, 07h00, au lundi 14 décembre 2026, 18h00<br/>\n    <b>Domaine d'application :</b> Place du Marché — Sur tous les emplacements devant la maison n°6 (mairie).<br/>\n    <b>Base légale :</b> Article 166, sous u, du Code de la route. Cette disposition remplace provisoirement les dispositions du règlement communal de circulation du 23 octobre 2018.<br/>\n    <b>Coordonnées :</b> 49.6792610, 6.4424065\n  </td></tr>\n  <tr><td colspan=\"2\" style=\"padding-top:10px;padding-bottom:2px;font-size:12px;font-weight:bold;color:#8b1e3f;\">\n    Nom et signification — FR · PT · DE · LB\n  </td></tr>\n  <tr><td colspan=\"2\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;border:1px solid #d9d0c3;font-size:12px;\"><tr style=\"background:#8b1e3f;color:#fffaf6;\"><th align=\"left\" style=\"padding:5px 7px;font-size:11px;\">Langue</th><th align=\"left\" style=\"padding:5px 7px;font-size:11px;\">Nom</th><th align=\"left\" style=\"padding:5px 7px;font-size:11px;\">Signification</th></tr><tr style=\"background:#ffffff;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>FR</b> — Français</td><td valign=\"top\" style=\"padding:5px 7px;\">Stationnement interdit</td><td valign=\"top\" style=\"padding:5px 7px;\">Le stationnement est interdit sur tous les emplacements devant la maison n°6 (mairie), Place du Marché, pendant la période indiquée.</td></tr><tr style=\"background:#f4f0e8;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>PT</b> — Português</td><td valign=\"top\" style=\"padding:5px 7px;\">Estacionamento proibido</td><td valign=\"top\" style=\"padding:5px 7px;\">O estacionamento é proibido em todos os lugares em frente à casa n.º 6 (Mairie), Place du Marché, durante o período indicado.</td></tr><tr style=\"background:#ffffff;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>DE</b> — Deutsch</td><td valign=\"top\" style=\"padding:5px 7px;\">Parken verboten</td><td valign=\"top\" style=\"padding:5px 7px;\">Das Parken ist auf allen Stellplätzen vor dem Haus Nr. 6 (Rathaus), Place du Marché, während des angegebenen Zeitraums verboten.</td></tr><tr style=\"background:#f4f0e8;\"><td valign=\"top\" style=\"padding:5px 7px;white-space:nowrap;\"><b>LB</b> — Lëtzebuergesch</td><td valign=\"top\" style=\"padding:5px 7px;\">Parken verbueden</td><td valign=\"top\" style=\"padding:5px 7px;\">D'Parken ass op alle Parkplaze virum Haus Nr. 6 (Gemengenhaus), Place du Marché, während der uginnener Zäit verbueden.</td></tr></table></td></tr>\n  <tr><td colspan=\"2\" style=\"padding-top:8px;font-size:11px;color:#5c564e;line-height:1.4;\">\n    Source : emplacements de stationnement devant le 6, Place du Marché (Hôtel de Ville / Mairie, CACLR 217061, OSM way 668099649), commune de Grevenmacher (Gréiwemaacher). Ville de Grevenmacher — Service circulation, tél. 75 03 111.\n  </td></tr>\n</table>"
+      }
+    }
+  ]
+}

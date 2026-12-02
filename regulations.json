@@ -5,6 +5,27 @@
   "public_base_url": "https://solonroids.github.io/grevenmacher-sinais",
   "regulations": [
     {
+      "code": "GRE-PLACE-DU-MARCHE-6-2026-12-10",
+      "title": "GRE-PLACE-DU-MARCHE-6-2026-12-10 — Place du Marché, devant la maison n°6 (Mairie)",
+      "local": "Grevenmacher, Luxembourg",
+      "in_force_text": "du jeudi 10 décembre 2026, 07h00, au lundi 14 décembre 2026, 18h00",
+      "in_force_from": "2026-12-10T07:00:00+01:00",
+      "in_force_to": "2026-12-14T18:00:00+01:00",
+      "articles": ["166"],
+      "article_count": 1,
+      "segments": 0,
+      "sign_points": 1,
+      "reference_points": 0,
+      "signals": ["C,18"],
+      "kml": "archive/GRE-PLACE-DU-MARCHE-6-2026-12-10.kml",
+      "geojson": "archive/GRE-PLACE-DU-MARCHE-6-2026-12-10.geojson",
+      "kmz": "archive/GRE-PLACE-DU-MARCHE-6-2026-12-10.kmz",
+      "folders": [
+        "Place du Marché — Stationnement interdit (C,18)"
+      ],
+      "updated_at": "2026-12-02T12:00:00+01:00"
+    },
+    {
       "code": "GRE-PARKING-SCHAFFMILL-2026-12-04",
       "title": "GRE-PARKING-SCHAFFMILL-2026-12-04 — Parking Schaffmill (Parking complet)",
       "local": "Grevenmacher, Luxembourg",
@@ -61,6 +82,6 @@
       ]
     }
   ],
-  "latest_code": "GRE-PARKING-SCHAFFMILL-2026-12-04",
-  "updated_at": "2026-12-02T11:32:00+01:00"
+  "latest_code": "GRE-PLACE-DU-MARCHE-6-2026-12-10",
+  "updated_at": "2026-12-02T12:00:00+01:00"
 }
