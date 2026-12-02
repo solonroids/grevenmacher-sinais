@@ -1,13 +1,14 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#8b1e3f">
-  <meta name="description" content="Mapa dos sinais de trânsito do regulamento GRE-162-2026 em Grevenmacher, Luxemburgo.">
-  <title>GRE-162-2026 — Sinais de trânsito, Grevenmacher</title>
+  <meta name="description" content="Carte de la signalisation routière du règlement GRE-162-2026 à Grevenmacher, Luxembourg.">
+  <meta name="apple-mobile-web-app-title" content="Signaux Grevenmacher">
+  <title>Signalisation routière — Grevenmacher</title>
   <link rel="icon" href="icons/sign_2_1_1_acces_interdit.png" type="image/png">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="">
   <style>
     :root {
       --wine: #8b1e3f;
@@ -110,7 +111,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .actions button,
     .actions a {
@@ -144,6 +145,17 @@
     summary:focus-visible {
       outline: 3px solid #e39aaf;
       outline-offset: 2px;
+    }
+    .hint {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .hint code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--ink);
     }
     details {
       background: var(--card);
@@ -210,51 +222,106 @@
       min-height: 220px;
       width: 100%;
       background: #d9e2dc;
+      touch-action: none;
     }
-    .leaflet-bottom {
-      bottom: env(safe-area-inset-bottom);
+    #map .maplibregl-canvas-container,
+    #map .maplibregl-canvas {
+      touch-action: none;
     }
-    .sign-icon {
-      background: transparent;
+    .maplibregl-ctrl-top-right {
+      top: 8px;
+      right: calc(8px + env(safe-area-inset-right));
+    }
+    .maplibregl-ctrl-bottom-left,
+    .maplibregl-ctrl-bottom-right {
+      bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    #map .maplibregl-ctrl-group > button {
+      width: 44px;
+      height: 44px;
+    }
+    .sign-marker {
+      display: block;
       border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-drag: none;
+      user-select: none;
     }
-    .sign-popup .leaflet-popup-content-wrapper {
+    .sign-marker:focus-visible {
+      outline: 3px solid #e39aaf;
+      outline-offset: 2px;
+    }
+    .maplibregl-popup.sign-popup {
+      max-width: min(440px, calc(100vw - 24px)) !important;
+      z-index: 5;
+    }
+    .sign-popup .maplibregl-popup-content {
+      margin: 0;
+      padding: 12px 12px 14px;
       border-radius: 12px;
       background: #fffaf6;
       color: #1c1916;
       box-shadow: 0 8px 24px rgba(28, 25, 22, 0.28);
-    }
-    .sign-popup .leaflet-popup-content {
-      margin: 12px 12px 14px;
-      max-height: min(28dvh, 240px);
+      max-height: min(26dvh, 190px);
       overflow: auto;
       -webkit-overflow-scrolling: touch;
       line-height: 1.4;
-      color: #1c1916;
     }
-    .sign-popup .leaflet-popup-content table {
+    .sign-popup .maplibregl-popup-content table {
       width: 100% !important;
       max-width: 100% !important;
     }
-    .sign-popup .leaflet-popup-content img {
+    .sign-popup .maplibregl-popup-content img {
       max-width: 64px;
       height: auto !important;
     }
-    .sign-popup .leaflet-popup-content td,
-    .sign-popup .leaflet-popup-content th {
+    .sign-popup .maplibregl-popup-content td,
+    .sign-popup .maplibregl-popup-content th {
       width: auto !important;
       white-space: normal !important;
+      word-break: break-word;
     }
-    .sign-popup .leaflet-popup-close-button {
-      width: 36px;
-      height: 36px;
-      font-size: 22px;
+    .sign-popup .maplibregl-popup-close-button {
+      width: 44px;
+      height: 44px;
+      font-size: 24px;
+      line-height: 40px;
       color: var(--wine);
       padding: 0;
+      right: 2px;
+      top: 2px;
     }
-    .sign-popup .leaflet-popup-tip {
-      background: #fffaf6;
+    .sign-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+    .sign-popup.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+    .sign-popup.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+      border-bottom-color: #fffaf6;
     }
+    .sign-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+    .sign-popup.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+    .sign-popup.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+      border-top-color: #fffaf6;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 30;
+      max-width: calc(100vw - 32px);
+      margin: 0;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #fffaf6;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(28, 25, 22, 0.28);
+      pointer-events: none;
+    }
+    .toast[hidden] { display: none; }
     @media (min-width: 800px) {
       header {
         display: grid;
@@ -272,10 +339,10 @@
   <header>
     <div>
       <p class="kicker" id="reg-kicker">Grevenmacher</p>
-      <h1 id="reg-title">Sinais de trânsito</h1>
+      <h1 id="reg-title">Signalisation routière</h1>
       <p id="reg-meta"></p>
     </div>
-    <label class="reg-label" for="reg-select">Regulamento
+    <label class="reg-label" for="reg-select">Règlement
       <select id="reg-select"></select>
     </label>
   </header>
@@ -283,35 +350,44 @@
     <div class="legend" id="legend">
       <figure>
         <img src="icons/sign_2_1_1_acces_interdit.png" width="32" height="32" alt="">
-        <figcaption><strong>2/1/1</strong> Acesso proibido</figcaption>
+        <figcaption><strong>2/1/1</strong> Accès interdit</figcaption>
       </figure>
       <figure>
         <img src="icons/sign_2_2_1_circulation_interdite.png" width="32" height="32" alt="">
-        <figcaption><strong>2/2/1</strong> Circulação interdita</figcaption>
+        <figcaption><strong>2/2/1</strong> Circulation interdite</figcaption>
       </figure>
       <figure>
         <img src="icons/sign_2_3_1_route_barree.png" width="32" height="32" alt="">
-        <figcaption><strong>2/3/1</strong> Rota barrada</figcaption>
+        <figcaption><strong>2/3/1</strong> Route barrée</figcaption>
       </figure>
     </div>
     <div class="actions">
-      <button type="button" id="btn-copy">Copiar URL do KML</button>
-      <a id="btn-download" href="latest.kmz" download="GRE-162-2026.kmz">Descarregar KMZ</a>
-      <button type="button" id="btn-fit">Ajustar mapa</button>
+      <button type="button" id="btn-copy">Copier le lien KML</button>
+      <a id="btn-download" href="latest.kmz" download="GRE-162-2026.kmz">Télécharger le KMZ</a>
+      <button type="button" id="btn-fit">Recentrer la carte</button>
     </div>
+    <p class="hint" id="hint">La même adresse permanente est mise à jour à chaque nouveau règlement. <code>latest.kmz</code> et <code>latest.kml</code> fonctionnent dans Google Earth et dans Google My Maps.</p>
     <details id="articles">
-      <summary>Artigos</summary>
+      <summary>Articles de ce règlement</summary>
       <ul id="folder-list"></ul>
     </details>
-    <p id="status" role="status"></p>
+    <p id="status" role="status">Chargement du règlement…</p>
   </div>
-  <div id="map" role="region" aria-label="Mapa dos sinais"></div>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <div id="map" role="region" aria-label="Carte de la signalisation routière"></div>
+  <p id="toast" class="toast" role="status" hidden>Lien copié</p>
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin=""></script>
   <script>
     (function () {
+      var VECTOR_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+      var PAGE_TITLE = "Signalisation routière — Grevenmacher";
       var catalog = null;
       var current = null;
-      var layer = L.layerGroup();
+      var markers = [];
+      var fullBounds = null;
+      var pendingBounds = null;
+      var mapReady = false;
+      var vectorReady = false;
+      var rasterFallback = false;
       var statusEl = document.getElementById("status");
       var selectEl = document.getElementById("reg-select");
       var titleEl = document.getElementById("reg-title");
@@ -319,25 +395,135 @@
       var kickerEl = document.getElementById("reg-kicker");
       var folderList = document.getElementById("folder-list");
       var copyBtn = document.getElementById("btn-copy");
+      var downloadEl = document.getElementById("btn-download");
+      var toastEl = document.getElementById("toast");
+      var toastTimer = 0;
 
-      var map = L.map("map", { zoomControl: false });
-      L.control.zoom({ position: "topright" }).addTo(map);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      }).addTo(map);
-      layer.addTo(map);
-      map.setView([49.6786, 6.4436], 16);
+      var map = new maplibregl.Map({
+        container: "map",
+        style: VECTOR_STYLE,
+        center: [6.4436, 49.6786],
+        zoom: 15,
+        bearing: 0,
+        pitch: 0,
+        maxPitch: 65,
+        dragRotate: true,
+        touchZoomRotate: true,
+        touchPitch: true,
+        pitchWithRotate: true,
+        failIfMajorPerformanceCaveat: false,
+        attributionControl: true,
+        locale: {
+          "AttributionControl.ToggleAttribution": "Afficher les crédits",
+          "AttributionControl.MapFeedback": "Signaler une erreur sur la carte",
+          "FullscreenControl.Enter": "Plein écran",
+          "FullscreenControl.Exit": "Quitter le plein écran",
+          "GeolocateControl.FindMyLocation": "Ma position",
+          "GeolocateControl.LocationNotAvailable": "Position indisponible",
+          "LogoControl.Title": "Logo MapLibre",
+          "Map.Title": "Carte",
+          "Marker.Title": "Repère",
+          "NavigationControl.ResetBearing": "Réinitialiser le nord et l'inclinaison",
+          "NavigationControl.ZoomIn": "Zoom avant",
+          "NavigationControl.ZoomOut": "Zoom arrière",
+          "Popup.Close": "Fermer",
+          "ScaleControl.Feet": "pi",
+          "ScaleControl.Meters": "m",
+          "ScaleControl.Kilometers": "km",
+          "ScaleControl.Miles": "mi",
+          "ScaleControl.NauticalMiles": "NM",
+          "GlobeControl.Enable": "Activer le globe",
+          "GlobeControl.Disable": "Désactiver le globe",
+          "TerrainControl.Enable": "Activer le relief",
+          "TerrainControl.Disable": "Désactiver le relief",
+          "CooperativeGesturesHandler.WindowsHelpText": "Utilisez Ctrl + défilement pour zoomer",
+          "CooperativeGesturesHandler.MacHelpText": "Utilisez ⌘ + défilement pour zoomer",
+          "CooperativeGesturesHandler.MobileHelpText": "Utilisez deux doigts pour déplacer la carte"
+        }
+      });
+
+      map.addControl(new maplibregl.NavigationControl({
+        showCompass: true,
+        showZoom: true,
+        visualizePitch: true
+      }), "top-right");
+
+      function rasterStyle() {
+        return {
+          version: 8,
+          sources: {
+            "osm-raster": {
+              type: "raster",
+              tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }
+          },
+          layers: [{
+            id: "osm-raster",
+            type: "raster",
+            source: "osm-raster"
+          }]
+        };
+      }
+
+      function styleRequestFailed(event) {
+        var error = event && event.error;
+        if (!error) return false;
+        var url = String(error.url || "");
+        var message = String(error.message || error || "");
+        return url.indexOf("openfreemap.org/styles/") !== -1 || /openfreemap\.org\/styles\//i.test(message);
+      }
+
+      function applyRasterFallback() {
+        if (rasterFallback || vectorReady) return;
+        rasterFallback = true;
+        map.setStyle(rasterStyle());
+        map.once("idle", function () {
+          if (pendingBounds) applyFit();
+        });
+      }
+
+      map.on("error", function (event) {
+        if (styleRequestFailed(event)) applyRasterFallback();
+      });
+      map.on("style.load", function () {
+        if (!rasterFallback) vectorReady = true;
+      });
+      map.on("load", function () {
+        mapReady = true;
+        applyFit();
+      });
 
       function setStatus(message, isError) {
         statusEl.textContent = message || "";
         statusEl.className = isError ? "is-error" : "";
       }
 
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toastEl.hidden = true;
+        }, 1800);
+      }
+
       function iconSize(props) {
         if (props.kind === "edificio") return [26, 26];
         if (props.signal === "2/3/1") return [34, 46];
         return [34, 34];
+      }
+
+      function articleKey(value) {
+        var text = String(value || "").trim();
+        var match = text.match(/^(?:article|artigo)\s+([0-9]+[a-z]*)/i);
+        return match ? match[1].toUpperCase() : text;
+      }
+
+      function markerArticle(props) {
+        if (props.article) return String(props.article).toUpperCase();
+        return articleKey(props.folder);
       }
 
       function groupOffsets(count) {
@@ -351,11 +537,52 @@
         return offsets;
       }
 
-      function fitTo(target) {
-        var bounds = target && target.getBounds ? target.getBounds() : null;
-        if (!bounds || !bounds.isValid()) return;
-        map.invalidateSize();
-        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 18 });
+      function collectBounds(list) {
+        var bounds = new maplibregl.LngLatBounds();
+        list.forEach(function (marker) {
+          bounds.extend(marker.getLngLat());
+        });
+        return bounds;
+      }
+
+      function applyFit() {
+        if (!pendingBounds || pendingBounds.isEmpty()) return;
+        map.resize();
+        map.fitBounds(pendingBounds, {
+          padding: 36,
+          maxZoom: 17,
+          bearing: 0,
+          pitch: 0
+        });
+      }
+
+      function requestFit(bounds) {
+        if (!bounds || bounds.isEmpty()) return;
+        pendingBounds = bounds;
+        if (mapReady) applyFit();
+      }
+
+      function keepPopupInView(popup) {
+        var el = popup.getElement();
+        var container = map.getContainer();
+        if (!el || !container) return;
+        var mapRect = container.getBoundingClientRect();
+        var rect = el.getBoundingClientRect();
+        var margin = 8;
+        var dx = 0;
+        var dy = 0;
+        if (rect.width + margin * 2 > mapRect.width) dx = rect.left - (mapRect.left + margin);
+        else if (rect.left < mapRect.left + margin) dx = rect.left - (mapRect.left + margin);
+        else if (rect.right > mapRect.right - margin) dx = rect.right - (mapRect.right - margin);
+        if (rect.height + margin * 2 > mapRect.height) dy = rect.top - (mapRect.top + margin);
+        else if (rect.top < mapRect.top + margin) dy = rect.top - (mapRect.top + margin);
+        else if (rect.bottom > mapRect.bottom - margin) dy = rect.bottom - (mapRect.bottom - margin);
+        if (dx || dy) map.panBy([dx, dy], { duration: 180 });
+      }
+
+      function clearMarkers() {
+        markers.forEach(function (marker) { marker.remove(); });
+        markers = [];
       }
 
       function renderFolders(reg) {
@@ -363,18 +590,19 @@
         (reg.folders || []).forEach(function (name) {
           var li = document.createElement("li");
           var button = document.createElement("button");
+          var key = articleKey(name);
           button.type = "button";
           button.textContent = name;
+          button.dataset.article = key;
           button.addEventListener("click", function () {
             folderList.querySelectorAll("button").forEach(function (el) {
               el.classList.remove("is-on");
             });
             button.classList.add("is-on");
-            var group = L.featureGroup();
-            layer.eachLayer(function (marker) {
-              if (marker.featureFolder === name) group.addLayer(marker);
+            var group = markers.filter(function (marker) {
+              return marker.articleKey === key || marker.featureFolder === name;
             });
-            fitTo(group);
+            requestFit(collectBounds(group));
           });
           li.appendChild(button);
           folderList.appendChild(li);
@@ -383,12 +611,13 @@
 
       function showRegulation(reg, collection) {
         current = reg;
+        document.title = PAGE_TITLE;
         titleEl.textContent = reg.title;
-        document.title = reg.title;
         kickerEl.textContent = (catalog.municipality || "Grevenmacher") + (catalog.country ? " · " + catalog.country : "");
         metaEl.textContent = [reg.local, reg.in_force_text].filter(Boolean).join(" · ");
+        if (reg.kmz) downloadEl.setAttribute("download", (reg.code || "latest") + ".kmz");
         renderFolders(reg);
-        layer.clearLayers();
+        clearMarkers();
 
         var features = (collection.features || []).filter(function (feature) {
           return feature.geometry && feature.geometry.type === "Point";
@@ -409,58 +638,82 @@
           var shift = groupOffsets(siblings.length)[index];
           var props = feature.properties || {};
           var size = iconSize(props);
-          var label = props.kind === "edificio" ? "Edifício de referência" : ("Sinal " + (props.signal || ""));
-          var icon = L.icon({
-            iconUrl: props.icon,
-            iconSize: size,
-            iconAnchor: [size[0] / 2 - shift[0], size[1] - shift[1]],
-            popupAnchor: [0, -Math.round(size[1] * 0.72)],
-            className: "sign-icon"
+          var label = props.kind === "edificio" ? "Bâtiment de référence" : ("Signal " + (props.signal || ""));
+          var el = document.createElement("img");
+          el.className = "sign-marker";
+          el.src = props.icon;
+          el.alt = label;
+          el.width = size[0];
+          el.height = size[1];
+          el.draggable = false;
+          el.tabIndex = 0;
+          el.style.width = size[0] + "px";
+          el.style.height = size[1] + "px";
+          el.dataset.kind = props.kind || "";
+          el.dataset.signal = props.signal || "";
+          el.dataset.article = markerArticle(props);
+
+          var popup = new maplibregl.Popup({
+            maxWidth: "440px",
+            className: "sign-popup",
+            offset: size[1],
+            focusAfterOpen: false
+          }).setHTML(props.description || "");
+          popup.on("open", function () {
+            window.requestAnimationFrame(function () { keepPopupInView(popup); });
           });
-          var marker = L.marker([coords[1], coords[0]], { icon: icon, keyboard: true, alt: label });
+
+          var marker = new maplibregl.Marker({
+            element: el,
+            anchor: "bottom",
+            offset: shift
+          }).setLngLat([coords[0], coords[1]]).setPopup(popup).addTo(map);
+
           marker.featureFolder = props.folder || "";
-          marker.bindPopup(props.description || "", { maxWidth: 440, className: "sign-popup", autoPanPadding: [12, 12] });
-          layer.addLayer(marker);
+          marker.articleKey = markerArticle(props);
+          el.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              marker.togglePopup();
+            }
+          });
+          markers.push(marker);
         });
 
+        fullBounds = collectBounds(markers);
         setStatus("");
-        fitTo(layer);
+        requestFit(fullBounds);
       }
 
       function loadRegulation(code) {
         var reg = (catalog.regulations || []).find(function (item) { return item.code === code; });
         if (!reg) {
-          setStatus("Regulamento não encontrado.", true);
+          setStatus("Règlement introuvable.", true);
           return;
         }
-        setStatus("A carregar…");
+        setStatus("Chargement du règlement…");
         fetch(reg.geojson)
           .then(function (response) {
             if (!response.ok) throw new Error("HTTP " + response.status);
             return response.json();
           })
           .then(function (collection) { showRegulation(reg, collection); })
-          .catch(function () { setStatus("Não foi possível carregar os sinais.", true); });
+          .catch(function () { setStatus("Erreur lors du chargement du règlement.", true); });
       }
 
-      function absoluteKml() {
-        if (!current || !current.kml) return "";
-        return new URL(current.kml, window.location.href).href;
+      function permanentKml() {
+        return new URL("latest.kml", window.location.href).href;
       }
 
       copyBtn.addEventListener("click", function () {
-        var url = absoluteKml();
+        var url = permanentKml();
         if (!url) return;
         var done = function () {
           copyBtn.classList.add("is-done");
-          copyBtn.textContent = "Copiado";
-          setStatus(url);
-          window.setTimeout(function () {
-            copyBtn.classList.remove("is-done");
-            copyBtn.textContent = "Copiar URL do KML";
-          }, 1600);
+          showToast("Lien copié");
+          window.setTimeout(function () { copyBtn.classList.remove("is-done"); }, 1600);
         };
-        var fail = function () { setStatus("Não foi possível copiar o URL.", true); };
+        var fail = function () { setStatus("Impossible de copier le lien.", true); };
         var legacy = function () {
           var area = document.createElement("textarea");
           area.value = url;
@@ -483,17 +736,14 @@
 
       document.getElementById("btn-fit").addEventListener("click", function () {
         folderList.querySelectorAll("button").forEach(function (el) { el.classList.remove("is-on"); });
-        fitTo(layer);
+        if (fullBounds) requestFit(fullBounds);
+        else map.easeTo({ bearing: 0, pitch: 0 });
       });
 
       document.getElementById("articles").addEventListener("toggle", function () {
-        map.invalidateSize();
+        map.resize();
       });
-      window.addEventListener("resize", function () { map.invalidateSize(); });
-      window.addEventListener("load", function () {
-        map.invalidateSize();
-        if (layer.getLayers().length) fitTo(layer);
-      });
+      window.addEventListener("resize", function () { map.resize(); });
       selectEl.addEventListener("change", function () { loadRegulation(selectEl.value); });
 
       fetch("regulations.json")
@@ -504,17 +754,24 @@
         .then(function (data) {
           catalog = data;
           var regs = data.regulations || [];
+          if (!regs.length) {
+            setStatus("Aucun règlement dans l'index.", true);
+            return;
+          }
           regs.forEach(function (reg) {
             var option = document.createElement("option");
+            var label = reg.code;
+            if (reg.code === data.latest_code) label += " (actuel)";
+            if (reg.local) label += " — " + reg.local;
             option.value = reg.code;
-            option.textContent = reg.code + " — " + (reg.local || data.municipality || "");
+            option.textContent = label;
             selectEl.appendChild(option);
           });
           var initial = data.latest_code || (regs[0] && regs[0].code);
           if (initial) selectEl.value = initial;
           loadRegulation(selectEl.value);
         })
-        .catch(function () { setStatus("Não foi possível carregar o regulamento.", true); });
+        .catch(function () { setStatus("Erreur lors du chargement de l'index.", true); });
     })();
   </script>
 </body>
