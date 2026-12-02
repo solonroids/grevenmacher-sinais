@@ -14,7 +14,8 @@
       "signals": ["C,18"],
       "type": "Stationnement interdit (C,18 — Parking complet)",
       "action": "Mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
-      "map_url": "./?reg=GRE-PARKING-SCHAFFMILL-2026-12-04"
+      "map_url": "./?reg=GRE-PARKING-SCHAFFMILL-2026-12-04",
+      "completed": false
     },
     {
       "code": "GRE-PLACE-DU-MARCHE-6-2026-12-10",
@@ -27,7 +28,8 @@
       "signals": ["C,18"],
       "type": "Stationnement interdit (C,18)",
       "action": "Mettre en place physiquement le panneau d'interdiction de stationner (C,18) devant la maison n°6",
-      "map_url": "./?reg=GRE-PLACE-DU-MARCHE-6-2026-12-10"
+      "map_url": "./?reg=GRE-PLACE-DU-MARCHE-6-2026-12-10",
+      "completed": false
     },
     {
       "code": "GRE-162-2026",
@@ -40,7 +42,38 @@
       "signals": ["2/1/1", "2/2/1", "2/3/1"],
       "type": "Route barrée / Circulation interdite / Accès interdit",
       "action": "Vérifier et mettre en place la signalisation de routes barrées et accès interdits (articles 1 à 10)",
-      "map_url": "./?reg=GRE-162-2026"
+      "map_url": "./?reg=GRE-162-2026",
+      "completed": false
+    },
+    {
+      "code": "TEST-GRE-2026-12-10",
+      "title": "TEST-GRE-2026-12-10 — TEST : Parking Fictif Moselle (10 déc.)",
+      "status": "scheduled",
+      "alert_date": "2026-12-08",
+      "in_force_from": "2026-12-10T08:00:00+01:00",
+      "in_force_to": "2026-12-10T18:00:00+01:00",
+      "location": "TEST — Rue fictive de la Moselle, Grevenmacher, Luxembourg (entrée de test)",
+      "signals": ["C,18"],
+      "type": "TEST — Stationnement interdit (C,18)",
+      "action": "TEST — Exemple fictif : mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
+      "map_url": "./?reg=TEST-GRE-2026-12-10",
+      "test_green": true,
+      "completed": false
+    },
+    {
+      "code": "TEST-GRE-2026-12-11",
+      "title": "TEST-GRE-2026-12-11 — TEST : Parking Fictif Gare (11 déc.)",
+      "status": "scheduled",
+      "alert_date": "2026-12-09",
+      "in_force_from": "2026-12-11T08:00:00+01:00",
+      "in_force_to": "2026-12-11T18:00:00+01:00",
+      "location": "TEST — Parking fictif de la Gare, Grevenmacher, Luxembourg (entrée de test)",
+      "signals": ["C,18"],
+      "type": "TEST — Stationnement interdit (C,18)",
+      "action": "TEST — Exemple fictif : mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
+      "map_url": "./?reg=TEST-GRE-2026-12-11",
+      "test_green": true,
+      "completed": false
     }
   ]
 }

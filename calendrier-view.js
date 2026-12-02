@@ -1,8 +1,346 @@
+/* État partagé entre Calendrier, Notifications et Recherche.
+   grevenmacher_done_v1, grevenmacher_deleted_v1, grevenmacher_edits_v1.
+   Toute écriture émet grevenmacher:state-changed. */
+(function (global) {
+  if (global.GrevenmacherState) return;
+
+  var DONE_KEY = "grevenmacher_done_v1";
+  var DELETED_KEY = "grevenmacher_deleted_v1";
+  var EDITS_KEY = "grevenmacher_edits_v1";
+  var editorEl = null;
+  var editorCode = "";
+
+  function pad(n) {
+    n = String(n);
+    return n.length < 2 ? "0" + n : n;
+  }
+
+  function readJSON(key) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return {};
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+      return parsed;
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function writeJSON(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {}
+  }
+
+  function emit(kind, code) {
+    global.dispatchEvent(new CustomEvent("grevenmacher:state-changed", {
+      detail: { kind: kind, code: code || "" }
+    }));
+  }
+
+  function berlinParts(ms) {
+    var fmt = new Intl.DateTimeFormat("fr-FR", {
+      timeZone: "Europe/Berlin",
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+    var map = {};
+    fmt.formatToParts(new Date(ms)).forEach(function (part) {
+      if (part.type !== "literal") map[part.type] = part.value;
+    });
+    if (map.hour === "24") map.hour = "00";
+    return map;
+  }
+
+  function offsetAt(ms) {
+    var map = berlinParts(ms);
+    var asUTC = Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day), Number(map.hour), Number(map.minute), Number(map.second));
+    return asUTC - ms;
+  }
+
+  function isoToInput(iso) {
+    var ms = Date.parse(iso);
+    if (isNaN(ms)) return "";
+    var map = berlinParts(ms);
+    return map.year + "-" + pad(map.month) + "-" + pad(map.day) + "T" + pad(map.hour) + ":" + pad(map.minute);
+  }
+
+  function inputToIso(value) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(value || ""));
+    if (!match) return "";
+    var guess = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]), 0);
+    var off = offsetAt(guess);
+    var utc = guess - off;
+    var off2 = offsetAt(utc);
+    if (off2 !== off) utc = guess - off2;
+    var sign = off2 >= 0 ? "+" : "-";
+    var abs = Math.abs(off2);
+    var hh = pad(Math.floor(abs / 3600000));
+    var mm = pad(Math.floor((abs % 3600000) / 60000));
+    return match[1] + "-" + match[2] + "-" + match[3] + "T" + match[4] + ":" + match[5] + ":00" + sign + hh + ":" + mm;
+  }
+
+  function isDone(code, fallback) {
+    var map = readJSON(DONE_KEY);
+    if (Object.prototype.hasOwnProperty.call(map, code)) return map[code] === true;
+    return fallback === true;
+  }
+
+  function isDeleted(code, fallback) {
+    var map = readJSON(DELETED_KEY);
+    if (map[code] === true) return true;
+    return fallback === true;
+  }
+
+  function isTestGreen(entry) {
+    return !!(entry && (entry.test_green === true || /^TEST-/i.test(entry.code || "")));
+  }
+
+  function getEdit(code) {
+    var all = readJSON(EDITS_KEY);
+    var edit = all[code];
+    if (!edit || typeof edit !== "object" || Array.isArray(edit)) return null;
+    return edit;
+  }
+
+  function applyEntry(entry) {
+    if (!entry || typeof entry !== "object") return entry;
+    var copy = {};
+    for (var key in entry) {
+      if (Object.prototype.hasOwnProperty.call(entry, key)) copy[key] = entry[key];
+    }
+    var edit = entry.code ? getEdit(entry.code) : null;
+    if (!edit) return copy;
+    if (typeof edit.title === "string" && edit.title.trim()) copy.title = edit.title.trim();
+    if (typeof edit.location === "string" || typeof edit.local === "string") {
+      var loc = typeof edit.location === "string" ? edit.location : edit.local;
+      copy.location = loc;
+      copy.local = loc;
+    }
+    if (typeof edit.in_force_from === "string" && edit.in_force_from) copy.in_force_from = edit.in_force_from;
+    if (typeof edit.in_force_to === "string" && edit.in_force_to) copy.in_force_to = edit.in_force_to;
+    if (typeof edit.type === "string") copy.type = edit.type;
+    if (typeof edit.action === "string") copy.action = edit.action;
+    copy._edited = true;
+    return copy;
+  }
+
+  function suggestLocation(entry) {
+    if (!entry) return "";
+    return entry.location || entry.local || "";
+  }
+
+  function suggestType(entry) {
+    if (!entry) return "";
+    if (entry.type) return entry.type;
+    var signals = entry.signals || [];
+    var blob = ((entry.title || "") + " " + (entry.location || "") + " " + (entry.local || "") + " " + ((entry.folders || []).join(" "))).toLowerCase();
+    if (signals.indexOf("C,18") !== -1) {
+      if (blob.indexOf("parking complet") !== -1) return "Stationnement interdit (C,18 — Parking complet)";
+      return "Stationnement interdit (C,18)";
+    }
+    if (signals.indexOf("2/1/1") !== -1 || signals.indexOf("2/2/1") !== -1 || signals.indexOf("2/3/1") !== -1) {
+      return "Route barrée / Circulation interdite / Accès interdit";
+    }
+    return signals.join(" · ");
+  }
+
+  function toggleDone(code, fallback) {
+    if (!code) return false;
+    var next = !isDone(code, fallback);
+    var map = readJSON(DONE_KEY);
+    map[code] = next;
+    writeJSON(DONE_KEY, map);
+    emit("done", code);
+    return next;
+  }
+
+  function deleteEntry(code) {
+    if (!code) return;
+    var map = readJSON(DELETED_KEY);
+    map[code] = true;
+    writeJSON(DELETED_KEY, map);
+    if (editorCode === code) closeEditor();
+    emit("deleted", code);
+  }
+
+  function saveEdit(code, patch) {
+    if (!code || !patch) return;
+    var all = readJSON(EDITS_KEY);
+    var next = {};
+    var keys = ["title", "location", "local", "in_force_from", "in_force_to", "type", "action"];
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      if (Object.prototype.hasOwnProperty.call(patch, key)) next[key] = patch[key];
+    }
+    if (typeof next.location === "string" && typeof next.local !== "string") next.local = next.location;
+    if (typeof next.local === "string" && typeof next.location !== "string") next.location = next.local;
+    all[code] = next;
+    writeJSON(EDITS_KEY, all);
+    emit("edit", code);
+  }
+
+  function button(label, className) {
+    var node = document.createElement("button");
+    node.type = "button";
+    node.className = className;
+    node.textContent = label;
+    return node;
+  }
+
+  function buildActions(entry) {
+    var wrap = document.createElement("div");
+    wrap.className = "entry-actions";
+    if (!entry || !entry.code) return wrap;
+    var done = isDone(entry.code, entry.completed);
+    var doneBtn = button(done ? "Terminé ✓" : "Marquer terminé", "done-toggle");
+    doneBtn.setAttribute("aria-pressed", done ? "true" : "false");
+    doneBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      event.preventDefault();
+      toggleDone(entry.code, entry.completed);
+    });
+    var editBtn = button("Modifier", "edit-btn");
+    editBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      event.preventDefault();
+      openEditor(entry);
+    });
+    var deleteBtn = button("× Supprimer", "delete-btn");
+    deleteBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      event.preventDefault();
+      deleteEntry(entry.code);
+    });
+    wrap.appendChild(doneBtn);
+    wrap.appendChild(editBtn);
+    wrap.appendChild(deleteBtn);
+    return wrap;
+  }
+
+  function closeEditor() {
+    editorCode = "";
+    if (editorEl) editorEl.hidden = true;
+  }
+
+  function ensureEditor() {
+    if (editorEl) return editorEl;
+    editorEl = document.createElement("div");
+    editorEl.id = "entry-editor";
+    editorEl.hidden = true;
+    editorEl.innerHTML = ''
+      + '<form class="editor-sheet" role="dialog" aria-modal="true" aria-labelledby="editor-heading">'
+      + '<p class="editor-kicker">FR Modifier · PT Modificar · DE Bearbeiten · LB Änneren</p>'
+      + '<h2 id="editor-heading">Modifier</h2>'
+      + '<p class="editor-code" id="editor-code"></p>'
+      + '<label>Titre<input id="editor-title-input" type="text" maxlength="240" autocomplete="off" required></label>'
+      + '<label>Lieu<input id="editor-location" type="text" maxlength="240" autocomplete="off"></label>'
+      + '<label>Début<input id="editor-from" type="datetime-local" required></label>'
+      + '<label>Fin<input id="editor-to" type="datetime-local" required></label>'
+      + '<label>Type / signal<input id="editor-type" type="text" maxlength="180" autocomplete="off"></label>'
+      + '<label>Action requise<textarea id="editor-action" rows="3" maxlength="400"></textarea></label>'
+      + '<p class="editor-error" id="editor-error" role="alert"></p>'
+      + '<div class="editor-actions"><button type="submit">Enregistrer</button><button type="button" id="editor-cancel">Annuler</button></div>'
+      + '<p class="editor-langs">FR Enregistrer · PT Guardar · DE Speichern · LB Späicheren</p>'
+      + '</form>';
+    document.body.appendChild(editorEl);
+    editorEl.addEventListener("click", function (event) {
+      if (event.target === editorEl) closeEditor();
+    });
+    editorEl.querySelector("#editor-cancel").addEventListener("click", function (event) {
+      event.preventDefault();
+      closeEditor();
+    });
+    editorEl.querySelector("form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var title = document.getElementById("editor-title-input").value.trim();
+      var location = document.getElementById("editor-location").value.trim();
+      var fromIso = inputToIso(document.getElementById("editor-from").value);
+      var toIso = inputToIso(document.getElementById("editor-to").value);
+      var error = document.getElementById("editor-error");
+      if (!title) {
+        error.textContent = "Indiquez un titre.";
+        return;
+      }
+      if (!fromIso || !toIso) {
+        error.textContent = "Indiquez la date et l'heure de début et de fin.";
+        return;
+      }
+      if (Date.parse(toIso) < Date.parse(fromIso)) {
+        error.textContent = "La fin doit être après le début.";
+        return;
+      }
+      error.textContent = "";
+      var code = editorCode;
+      closeEditor();
+      saveEdit(code, {
+        title: title,
+        location: location,
+        local: location,
+        in_force_from: fromIso,
+        in_force_to: toIso,
+        type: document.getElementById("editor-type").value.trim(),
+        action: document.getElementById("editor-action").value.trim()
+      });
+    });
+    return editorEl;
+  }
+
+  function openEditor(entry) {
+    if (!entry || !entry.code) return;
+    entry = applyEntry(entry);
+    editorCode = entry.code;
+    ensureEditor();
+    document.getElementById("editor-code").textContent = entry.code;
+    document.getElementById("editor-title-input").value = entry.title || "";
+    document.getElementById("editor-location").value = suggestLocation(entry);
+    document.getElementById("editor-from").value = isoToInput(entry.in_force_from);
+    document.getElementById("editor-to").value = isoToInput(entry.in_force_to);
+    document.getElementById("editor-type").value = suggestType(entry);
+    document.getElementById("editor-action").value = entry.action || "";
+    document.getElementById("editor-error").textContent = "";
+    editorEl.hidden = false;
+    var titleInput = document.getElementById("editor-title-input");
+    if (titleInput) titleInput.focus();
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || !editorEl || editorEl.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    closeEditor();
+  }, true);
+
+  global.GrevenmacherState = {
+    isDone: isDone,
+    isDeleted: isDeleted,
+    isTestGreen: isTestGreen,
+    applyEntry: applyEntry,
+    toggleDone: toggleDone,
+    deleteEntry: deleteEntry,
+    saveEdit: saveEdit,
+    openEditor: openEditor,
+    buildActions: buildActions,
+    suggestType: suggestType,
+    suggestLocation: suggestLocation,
+    isoToInput: isoToInput,
+    inputToIso: inputToIso
+  };
+})(window);
+
 /* Vue Calendrier montée dans l'onglet. Expiration à la seconde conservée. */
 (function () {
   var root = document.getElementById("calendrier-root");
   if (!root) return;
-  root.innerHTML = "<header>\n    <p class=\"kicker\" id=\"kicker\">Grevenmacher</p>\n    <h1>Calendrier des règlements</h1>\n    <p class=\"subtitle\">Parkings interdits et routes barrées</p>\n    <p class=\"lang-ordre\">FR · PT · DE · LB</p>\n  </header>\n  <main>\n    <section class=\"essai\" aria-label=\"Essai d'expiration\">\n      <button type=\"button\" class=\"mode-bouton\" id=\"mode-bouton\" role=\"switch\" aria-checked=\"true\">\n        <span class=\"interrupteur\" aria-hidden=\"true\"></span>\n        <span id=\"mode-libelle\">Test expiré : Parking Schaffmill (forcé)</span>\n      </button>\n      <p class=\"aide\" id=\"aide\">Ce test force le Parking Schaffmill à l'état expiré pour montrer le clignotement rouge déclenché à l'heure exacte de fin : 05.12.2026 20h00. Les autres règlements suivent l'heure réelle. Touchez une fois pour passer à l'heure réelle.</p>\n      <p class=\"horloge\" id=\"horloge\"></p>\n    </section>\n    <div class=\"chips\" id=\"filtres\" role=\"radiogroup\" aria-label=\"Filtrer les règlements\">\n      <button type=\"button\" class=\"chip is-on\" data-filtre=\"tous\" role=\"radio\" aria-checked=\"true\">Tous</button>\n      <button type=\"button\" class=\"chip\" data-filtre=\"stationnement\" role=\"radio\" aria-checked=\"false\">\n        <span class=\"chip-dot\" aria-hidden=\"true\"></span>\n        Stationnement interdit\n      </button>\n      <button type=\"button\" class=\"chip\" data-filtre=\"routes\" role=\"radio\" aria-checked=\"false\">\n        <span class=\"chip-dot chip-dot-route\" aria-hidden=\"true\"></span>\n        Routes barrées\n      </button>\n    </div>\n    <section class=\"cal-bloc\" aria-label=\"Calendrier mensuel\">\n      <div class=\"month-bar\">\n        <div class=\"month-nav\">\n          <button type=\"button\" class=\"fleche\" id=\"mois-prec\" aria-label=\"Mois précédent\">‹</button>\n          <h2 id=\"mois-titre\">Décembre 2026</h2>\n          <button type=\"button\" class=\"fleche\" id=\"mois-suiv\" aria-label=\"Mois suivant\">›</button>\n        </div>\n        <button type=\"button\" class=\"aujourd\" id=\"aujourdhui\">Aujourd'hui</button>\n      </div>\n      <div class=\"grille\" id=\"grille\"></div>\n      <p class=\"note\">Panneau rouge clignotant : stationnement interdit expiré, à retirer dès l'heure de fin.</p>\n    </section>\n    <div class=\"liste-entete\">\n      <h2 id=\"liste-titre\">Règlements</h2>\n      <div class=\"liste-meta\">\n        <p class=\"lang-ordre\">FR · PT · DE · LB</p>\n        <p class=\"compte\" id=\"compte\"></p>\n      </div>\n    </div>\n    <p class=\"date-chip\" id=\"date-chip\" hidden>\n      <span id=\"date-chip-label\"></span>\n      <button type=\"button\" id=\"date-chip-clear\">Toutes les dates</button>\n    </p>\n    <div id=\"liste\"></div>\n    <p id=\"etat\" role=\"status\">Chargement des règlements…</p>\n  </main>";
+  var State = window.GrevenmacherState;
+  root.innerHTML = "<header>\n    <p class=\"kicker\" id=\"kicker\">Grevenmacher</p>\n    <h1>Calendrier des règlements</h1>\n    <p class=\"subtitle\">Parkings interdits et routes barrées</p>\n    <p class=\"lang-ordre\">FR · PT · DE · LB</p>\n  </header>\n  <main>\n    <section class=\"essai\" aria-label=\"Essai d'expiration\">\n      <button type=\"button\" class=\"mode-bouton\" id=\"mode-bouton\" role=\"switch\" aria-checked=\"true\">\n        <span class=\"interrupteur\" aria-hidden=\"true\"></span>\n        <span id=\"mode-libelle\">Test expiré : Parking Schaffmill (forcé)</span>\n      </button>\n      <p class=\"aide\" id=\"aide\">Ce test force le Parking Schaffmill à l'état expiré pour montrer le clignotement rouge déclenché à l'heure exacte de fin : 05.12.2026 20h00. Les autres règlements suivent l'heure réelle. Touchez une fois pour passer à l'heure réelle.</p>\n      <p class=\"horloge\" id=\"horloge\"></p>\n    </section>\n    <div class=\"chips\" id=\"filtres\" role=\"radiogroup\" aria-label=\"Filtrer les règlements\">\n      <button type=\"button\" class=\"chip is-on\" data-filtre=\"tous\" role=\"radio\" aria-checked=\"true\">Tous</button>\n      <button type=\"button\" class=\"chip\" data-filtre=\"stationnement\" role=\"radio\" aria-checked=\"false\">\n        <span class=\"chip-dot\" aria-hidden=\"true\"></span>\n        Stationnement interdit\n      </button>\n      <button type=\"button\" class=\"chip\" data-filtre=\"routes\" role=\"radio\" aria-checked=\"false\">\n        <span class=\"chip-dot chip-dot-route\" aria-hidden=\"true\"></span>\n        Routes barrées\n      </button>\n    </div>\n    <section class=\"cal-bloc\" aria-label=\"Calendrier mensuel\">\n      <div class=\"month-bar\">\n        <div class=\"month-nav\">\n          <button type=\"button\" class=\"fleche\" id=\"mois-prec\" aria-label=\"Mois précédent\">‹</button>\n          <h2 id=\"mois-titre\">Décembre 2026</h2>\n          <button type=\"button\" class=\"fleche\" id=\"mois-suiv\" aria-label=\"Mois suivant\">›</button>\n        </div>\n        <button type=\"button\" class=\"aujourd\" id=\"aujourdhui\">Aujourd'hui</button>\n      </div>\n      <div class=\"grille\" id=\"grille\"></div>\n      <p class=\"note\">Panneau rouge clignotant : stationnement interdit expiré, à retirer dès l'heure de fin. Les jours verts signalent une entrée de test.</p>\n    </section>\n    <div class=\"liste-entete\">\n      <h2 id=\"liste-titre\">Règlements</h2>\n      <div class=\"liste-meta\">\n        <p class=\"lang-ordre\">FR · PT · DE · LB</p>\n        <p class=\"compte\" id=\"compte\"></p>\n      </div>\n    </div>\n    <p class=\"date-chip\" id=\"date-chip\" hidden>\n      <span id=\"date-chip-label\"></span>\n      <button type=\"button\" id=\"date-chip-clear\">Toutes les dates</button>\n    </p>\n    <div id=\"liste\"></div>\n    <p id=\"etat\" role=\"status\">Chargement des règlements…</p>\n  </main>";
 
       var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
       var JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -63,7 +401,9 @@
       };
 
       var catalog = null;
+      var rawRegs = [];
       var regs = [];
+      var ready = false;
       var filtre = "tous";
       var vueAnnee = 2026;
       var vueMois = 11;
@@ -314,6 +654,7 @@
         wrap.setAttribute("data-start-ms", String(reg.startMs));
         wrap.setAttribute("data-end-ms", String(reg.endMs));
         wrap.setAttribute("data-parking", reg.isParking ? "1" : "0");
+        if (State.isTestGreen(reg)) wrap.classList.add("is-test-green");
         var img = document.createElement("img");
         img.src = sign.icon;
         img.alt = sign.alt || "";
@@ -370,6 +711,7 @@
           btn.setAttribute("aria-label", label);
           if (active.some(function (reg) { return reg.isParking; })) btn.classList.add("has-parking");
           if (active.some(function (reg) { return reg.isRoute && !reg.isParking; })) btn.classList.add("has-route");
+          if (active.some(function (reg) { return State.isTestGreen(reg); })) btn.classList.add("has-test-green");
           if (active.length) {
             btn.setAttribute("data-regulation-code", active.map(function (reg) { return reg.code; }).join(" "));
             var cats = [];
@@ -385,7 +727,7 @@
           var routeMarked = false;
           active.forEach(function (reg) {
             if (reg.isParking) {
-              if (!parkingReg) parkingReg = reg;
+              if (!parkingReg || (State.isTestGreen(parkingReg) && !State.isTestGreen(reg))) parkingReg = reg;
               var parkingSign = (reg.signs && reg.signs[0]) || { icon: "icons/sign_c18_stationnement_interdit.png", alt: "Stationnement interdit" };
               marks.appendChild(makeSign(reg, parkingSign));
             } else if (reg.isRoute && !routeMarked) {
@@ -395,7 +737,7 @@
             }
           });
           btn.appendChild(marks);
-          if (parkingReg) btn.appendChild(makeBadge(parkingReg));
+          if (parkingReg && !State.isTestGreen(parkingReg)) btn.appendChild(makeBadge(parkingReg));
           btn.addEventListener("click", function () { choisirJour(this.getAttribute("data-date")); });
           grid.appendChild(btn);
         }
@@ -412,7 +754,10 @@
           return;
         }
         shown.forEach(function (reg) {
-          var card = el("article", "card" + (reg.isRoute && !reg.isParking ? " is-route" : " is-parking"));
+          var cardCls = "card" + (reg.isRoute && !reg.isParking ? " is-route" : " is-parking");
+          if (State.isTestGreen(reg)) cardCls += " is-test-green";
+          if (State.isDone(reg.code, reg.completed)) cardCls += " is-done";
+          var card = el("article", cardCls);
           card.id = "reg-" + reg.code;
           card.setAttribute("data-code", reg.code);
           card.setAttribute("data-regulation-code", reg.code);
@@ -431,6 +776,7 @@
           top.appendChild(signs);
 
           var corps = el("div", "card-corps");
+          if (State.isTestGreen(reg)) corps.appendChild(el("span", "test-badge", "TEST"));
           var catBits = [];
           if (reg.isRoute && !reg.isParking) catBits.push("Route barrée");
           else if (prefersComplet(reg)) catBits.push("Parking complet");
@@ -451,9 +797,10 @@
           status.setAttribute("data-end-ms", String(reg.endMs));
           status.setAttribute("data-parking", reg.isParking ? "1" : "0");
           corps.appendChild(status);
-          if (reg.isParking) corps.appendChild(makeBadge(reg));
+          if (reg.isParking && !State.isTestGreen(reg)) corps.appendChild(makeBadge(reg));
           top.appendChild(corps);
           card.appendChild(top);
+          card.appendChild(State.buildActions(reg));
 
           var quand = el("p", "quand");
           quand.appendChild(el("strong", "", "Début : "));
@@ -462,6 +809,15 @@
           quand.appendChild(el("strong", "", "Fin : "));
           quand.appendChild(document.createTextNode(formatStamp(reg.in_force_to)));
           card.appendChild(quand);
+          var loc = reg.local || reg.location || "";
+          if (loc && loc !== "Grevenmacher, Luxembourg") {
+            var lieu = el("p", "lieu");
+            lieu.appendChild(el("strong", "", "Lieu : "));
+            lieu.appendChild(document.createTextNode(loc));
+            card.appendChild(lieu);
+          }
+          if (reg._edited && reg.type) card.appendChild(el("p", "lieu", reg.type));
+          if (reg._edited && reg.action) card.appendChild(el("p", "action-line", reg.action));
 
           card.appendChild(el("p", "lang-kicker", "FR · PT · DE · LB"));
           var langNoms = {};
@@ -552,7 +908,22 @@
         chip.hidden = false;
       }
 
+      function materialize() {
+        regs = rawRegs.map(function (raw) {
+          return enrich(State.applyEntry(raw));
+        }).filter(function (reg) {
+          return !State.isDeleted(reg.code, reg.deleted);
+        });
+        regs.sort(function (a, b) {
+          var am = isNaN(a.startMs) ? 0 : a.startMs;
+          var bm = isNaN(b.startMs) ? 0 : b.startMs;
+          return am - bm;
+        });
+      }
+
       function render() {
+        if (!ready) return;
+        materialize();
         document.getElementById("mois-titre").textContent = titreMois(vueAnnee, vueMois);
         var listeTitre = document.getElementById("liste-titre");
         if (listeTitre) listeTitre.textContent = "Règlements — " + titreMois(vueAnnee, vueMois);
@@ -585,7 +956,9 @@
           var reg = regParCode(node.getAttribute("data-code"));
           if (!reg) return;
           var statut = statutReg(reg);
-          var blink = statut === "expire" && reg.isParking && node.getAttribute("data-parking") === "1";
+          var done = State.isDone(reg.code, reg.completed);
+          var green = State.isTestGreen(reg);
+          var blink = statut === "expire" && reg.isParking && node.getAttribute("data-parking") === "1" && !done && !green;
           var kind = node.getAttribute("data-live");
           if (kind === "sign") node.classList.toggle("is-expired", blink);
           if (kind === "badge") {
@@ -593,12 +966,12 @@
             node.setAttribute("aria-hidden", blink ? "false" : "true");
           }
           if (kind === "status") {
-            var label = libelleStatut(statut);
+            var label = done ? "Terminé ✓" : libelleStatut(statut);
             if (node.textContent !== label) node.textContent = label;
-            node.classList.remove("is-avenir", "is-encours", "is-expire");
-            node.classList.add(statut === "avenir" ? "is-avenir" : statut === "encours" ? "is-encours" : "is-expire");
-            var badgeOn = statut === "expire" && node.getAttribute("data-parking") === "1";
-            node.setAttribute("aria-hidden", badgeOn ? "true" : "false");
+            node.classList.remove("is-avenir", "is-encours", "is-expire", "is-done");
+            if (done) node.classList.add("is-done");
+            else node.classList.add(statut === "avenir" ? "is-avenir" : statut === "encours" ? "is-encours" : "is-expire");
+            node.setAttribute("aria-hidden", blink ? "true" : "false");
           }
         });
         document.querySelectorAll(".day").forEach(function (day) {
@@ -644,7 +1017,7 @@
         var btn = event.target.closest("button");
         if (!btn || !btn.getAttribute("data-filtre")) return;
         filtre = btn.getAttribute("data-filtre");
-        document.querySelectorAll(".chip").forEach(function (chip) {
+        document.querySelectorAll("#filtres .chip").forEach(function (chip) {
           var on = chip === btn;
           chip.classList.toggle("is-on", on);
           chip.setAttribute("aria-checked", on ? "true" : "false");
@@ -711,16 +1084,21 @@
             }));
           })
           .then(function (list) {
-            regs = list.map(enrich);
+            rawRegs = list;
+            ready = true;
             if (forceOn) forceDepuis = Date.now();
             setEtat("");
-            syncMode();
             render();
+            syncMode();
           })
           .catch(function () {
             setEtat("Impossible de charger les règlements.", true);
           });
       }
+
+      window.addEventListener("grevenmacher:state-changed", function () {
+        render();
+      });
 
       syncMode();
       refreshLive();
