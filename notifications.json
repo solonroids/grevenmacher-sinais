@@ -1,0 +1,46 @@
+{
+  "municipality": "Grevenmacher",
+  "timezone": "Europe/Berlin",
+  "updated_at": "2026-12-02T12:00:00+01:00",
+  "notifications": [
+    {
+      "code": "GRE-PARKING-SCHAFFMILL-2026-12-04",
+      "title": "Parking Schaffmill (Parking complet)",
+      "status": "active",
+      "alert_date": "2026-12-02",
+      "in_force_from": "2026-12-04T12:00:00+01:00",
+      "in_force_to": "2026-12-05T20:00:00+01:00",
+      "location": "Parking Schaffmill (Parking complet), Grevenmacher, Luxembourg",
+      "signals": ["C,18"],
+      "type": "Stationnement interdit (C,18 — Parking complet)",
+      "action": "Mettre en place physiquement le panneau d'interdiction de stationner (C,18) sur place",
+      "map_url": "./?reg=GRE-PARKING-SCHAFFMILL-2026-12-04"
+    },
+    {
+      "code": "GRE-PLACE-DU-MARCHE-6-2026-12-10",
+      "title": "Place du Marché, devant la maison n°6 (Mairie)",
+      "status": "scheduled",
+      "alert_date": "2026-12-08",
+      "in_force_from": "2026-12-10T07:00:00+01:00",
+      "in_force_to": "2026-12-14T18:00:00+01:00",
+      "location": "Place du Marché, devant la maison n°6 (Mairie), Grevenmacher, Luxembourg",
+      "signals": ["C,18"],
+      "type": "Stationnement interdit (C,18)",
+      "action": "Mettre en place physiquement le panneau d'interdiction de stationner (C,18) devant la maison n°6",
+      "map_url": "./?reg=GRE-PLACE-DU-MARCHE-6-2026-12-10"
+    },
+    {
+      "code": "GRE-162-2026",
+      "title": "GRE-162-2026 — articles 1 à 10",
+      "status": "scheduled",
+      "alert_date": "2026-12-11",
+      "in_force_from": "2026-12-13T10:00:00+01:00",
+      "in_force_to": "2026-12-13T12:00:00+01:00",
+      "location": "Grevenmacher, Luxembourg (articles 1 à 10)",
+      "signals": ["2/1/1", "2/2/1", "2/3/1"],
+      "type": "Route barrée / Circulation interdite / Accès interdit",
+      "action": "Vérifier et mettre en place la signalisation de routes barrées et accès interdits (articles 1 à 10)",
+      "map_url": "./?reg=GRE-162-2026"
+    }
+  ]
+}
