@@ -44,6 +44,34 @@
       text-transform: uppercase;
       opacity: 0.85;
     }
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .title-row .kicker { margin: 0; }
+    .nav-calendrier {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #fffaf6;
+      color: var(--wine);
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .nav-calendrier:active { background: #f3d5de; }
+    .nav-calendrier:focus-visible {
+      outline: 3px solid #e39aaf;
+      outline-offset: 2px;
+    }
     h1 {
       margin: 0;
       font-size: 1.15rem;
@@ -343,7 +371,10 @@
 <body>
   <header>
     <div>
-      <p class="kicker" id="reg-kicker">Grevenmacher</p>
+      <div class="title-row">
+        <p class="kicker" id="reg-kicker">Grevenmacher</p>
+        <a class="nav-calendrier" href="calendrier.html">Calendrier</a>
+      </div>
       <h1 id="reg-title">Signalisation routière</h1>
       <p id="reg-meta"></p>
     </div>
@@ -897,7 +928,9 @@
             option.textContent = label;
             selectEl.appendChild(option);
           });
+          var requested = new URLSearchParams(window.location.search).get("reg");
           var initial = data.latest_code || (regs[0] && regs[0].code);
+          if (requested && regs.some(function (item) { return item.code === requested; })) initial = requested;
           if (initial) selectEl.value = initial;
           loadRegulation(selectEl.value);
         })
